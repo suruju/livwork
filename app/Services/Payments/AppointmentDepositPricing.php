@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Services\Payments;
+
+use App\Models\PlatformSetting;
+
+final class AppointmentDepositPricing
+{
+    public function amountMinor(): int
+    {
+        return max(1, (int) PlatformSetting::valueFor(
+            'appointment.amount_minor',
+            (string) config('livwork.appointment.amount_minor', 10000),
+        ));
+    }
+
+    public function refundableMinor(): int
+    {
+        return max(0, min(
+            (int) PlatformSetting::valueFor(
+                'appointment.refundable_minor',
+                (string) config('livwork.appointment.refundable_minor', 6500),
+            ),
+            $this->amountMinor(),
+        ));
+    }
+
+    public function nonRefundableMinor(): int
+    {
+        return $this->amountMinor() - $this->refundableMinor();
+    }
+
+    public function currency(): string
+    {
+        return (string) config('livwork.appointment.currency', 'USD');
+    }
+
+    public function update(int $amountMinor, int $refundableMinor): void
+    {
+        $amountMinor = max(1, $amountMinor);
+        PlatformSetting::putValue('appointment.amount_minor', (string) $amountMinor);
+        PlatformSetting::putValue('appointment.refundable_minor', (string) max(0, min($refundableMinor, $amountMinor)));
+    }
+
+    public function formatAmount(int $minor, ?string $currency = null): string
+    {
+        $currency ??= $this->currency();
+
+        return $currency.' '.number_format($minor / 100, 2);
+    }
+
+    public function amountLabel(): string
+    {
+        return $this->formatAmount($this->amountMinor());
+    }
+
+    public function refundableLabel(): string
+    {
+        return $this->formatAmount($this->refundableMinor());
+    }
+}

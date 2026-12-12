@@ -1,0 +1,134 @@
+@props([
+    'title' => null,
+    'heading' => null,
+])
+
+<x-layouts.app :title="$title">
+    <div class="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:px-8">
+        <aside class="lg:sticky lg:top-24 lg:self-start">
+            <div class="rounded-2xl border border-line bg-panel p-4 shadow-card">
+                <p class="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">{{ __('Admin console') }}</p>
+
+                <nav class="mt-4 space-y-1" aria-label="{{ __('Admin navigation') }}">
+                    <a href="{{ route('admin.dashboard') }}" @class([
+                        'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                        'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.dashboard'),
+                        'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.dashboard'),
+                    ]) @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif>
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M3.5 10.5 10 4l6.5 6.5M5.5 9v6.5h9V9" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        {{ __('Overview') }}
+                    </a>
+
+                    <a href="{{ route('admin.users.index') }}" @class([
+                        'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                        'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.users.*'),
+                        'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.users.*'),
+                    ]) @if (request()->routeIs('admin.users.*')) aria-current="page" @endif>
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M7.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM2.5 16.5c0-2.2 2.2-4 5-4s5 1.8 5 4M13 8.5a2 2 0 1 0 0-4M13.5 12.5c2.1.2 4 1.8 4 4" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        {{ __('Users') }}
+                    </a>
+
+                    <div>
+                        <div @class([
+                            'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                            'text-ink' => request()->routeIs('admin.billing.*'),
+                            'text-ink-muted' => ! request()->routeIs('admin.billing.*'),
+                        ])>
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                <path d="M4.5 3.5h11v13l-2.75-1.8L10 16.5l-2.75-1.8L4.5 16.5v-13Z" stroke-linejoin="round" />
+                                <path d="M7.5 7h5M7.5 10.5h3" stroke-linecap="round" />
+                            </svg>
+                            {{ __('Billing') }}
+                        </div>
+
+                        <div class="mt-1 space-y-1 pl-9">
+                            <a href="{{ route('admin.billing.index', ['segment' => 'vacancy']) }}" @class([
+                                'block rounded-lg px-3 py-1.5 text-sm transition',
+                                'bg-brand-50 font-medium text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.billing.index') && request()->query('segment', 'vacancy') === 'vacancy',
+                                'text-ink-muted hover:bg-panel-strong hover:text-ink' => !(request()->routeIs('admin.billing.index') && request()->query('segment', 'vacancy') === 'vacancy'),
+                            ]) @if (request()->routeIs('admin.billing.index') && request()->query('segment', 'vacancy') === 'vacancy') aria-current="page" @endif>
+                                {{ __('Vacancy Payment') }}
+                            </a>
+
+                            <a href="{{ route('admin.billing.index', ['segment' => 'jobseeker']) }}" @class([
+                                'block rounded-lg px-3 py-1.5 text-sm transition',
+                                'bg-violet-50 font-medium text-violet-800 ring-1 ring-inset ring-violet-100' => request()->query('segment') === 'jobseeker',
+                                'text-ink-muted hover:bg-panel-strong hover:text-ink' => request()->query('segment') !== 'jobseeker',
+                            ]) @if (request()->query('segment') === 'jobseeker') aria-current="page" @endif>
+                                {{ __('Job Seeker Payment') }}
+                            </a>
+                        </div>
+                    </div>
+
+                    <a href="{{ route('admin.meeting-requests.index') }}" @class([
+                        'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                        'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.meeting-requests.*'),
+                        'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.meeting-requests.*'),
+                    ]) @if (request()->routeIs('admin.meeting-requests.*')) aria-current="page" @endif>
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M4 5h12v11H4V5ZM4 8h12M7 3.5v3M13 3.5v3" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        {{ __('Meeting requests') }}
+                    </a>
+
+                    <a href="{{ route('admin.pages.index') }}" @class([
+                        'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                        'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.pages.*'),
+                        'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.pages.*'),
+                    ]) @if (request()->routeIs('admin.pages.*')) aria-current="page" @endif>
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M5 3h7l3 3v11H5V3Z" stroke-linejoin="round" />
+                            <path d="M12 3v3h3M7.5 10h5M7.5 13h5" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        {{ __('Pages') }}
+                    </a>
+
+                    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">{{ __('Services') }}</p>
+
+                    <a href="{{ route('admin.services.google-login.edit') }}" @class([
+                        'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                        'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.services.*'),
+                        'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.services.*'),
+                    ]) @if (request()->routeIs('admin.services.*')) aria-current="page" @endif>
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M10 2.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4ZM10 2.8v3.4M17.2 10a3.2 3.2 0 1 0-6.4 0 3.2 3.2 0 0 0 6.4 0ZM10 17.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" stroke-linejoin="round" />
+                        </svg>
+                        {{ __('Google Login') }}
+                    </a>
+
+                    <a href="{{ route('admin.settings.edit') }}" @class([
+                        'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                        'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.settings.*'),
+                        'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.settings.*'),
+                    ]) @if (request()->routeIs('admin.settings.*')) aria-current="page" @endif>
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" />
+                            <path d="m8.8 3.5.3-1h1.8l.3 1 .8.4.9-.6 1.3 1.3-.6.9.4.8 1 .3v1.8l-1 .3-.4.8.6.9-1.3 1.3-.9-.6-.8.4-.3 1H9.1l-.3-1-.8-.4-.9.6-1.3-1.3.6-.9-.4-.8-1-.3V7.6l1-.3.4-.8-.6-.9 1.3-1.3.9.6.8-.4Z" stroke-linejoin="round" />
+                        </svg>
+                        {{ __('Settings') }}
+                    </a>
+                </nav>
+
+                <div class="mt-6 space-y-3 border-t border-line pt-4">
+                    <x-badge variant="brand">{{ __('Admin console') }}</x-badge>
+                    <p class="text-xs leading-5 text-ink-muted">{{ __('Manage user access, shared residence verification, and platform settings.') }}</p>
+                </div>
+            </div>
+        </aside>
+
+        <section class="min-w-0">
+            <header class="mb-6">
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">{{ __('Administration') }}</p>
+                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{{ $heading ?? $title ?? __('Admin dashboard') }}</h1>
+            </header>
+
+            <div class="space-y-6">
+                {{ $slot }}
+            </div>
+        </section>
+    </div>
+</x-layouts.app>
