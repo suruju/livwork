@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\AppointmentRejectedNotification;
 use App\Notifications\AppointmentReminderNotification;
 use App\Notifications\AppointmentRescheduledNotification;
+use App\Notifications\AppointmentScheduledNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -121,6 +122,7 @@ class OverloadHandlingTest extends TestCase
 
         $this->assertInstanceOf(ShouldQueue::class, new AppointmentReminderNotification($payment, AppointmentReminderStage::OneDay));
         $this->assertInstanceOf(ShouldQueue::class, new AppointmentRescheduledNotification($payment, now()->addDay()));
+        $this->assertInstanceOf(ShouldQueue::class, new AppointmentScheduledNotification($payment));
         $this->assertInstanceOf(ShouldQueue::class, new AppointmentRejectedNotification($meetingRequest, $candidate, 'Cannot attend'));
 
         Queue::fake();

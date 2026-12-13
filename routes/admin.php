@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GoogleLoginController;
 use App\Http\Controllers\Admin\MeetingRequestController;
 use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::patch('/billing/{unlock}/void', [BillingController::class, 'void'])->name('billing.void');
         Route::patch('/billing/{unlock}/restore', [BillingController::class, 'restore'])->name('billing.restore');
         Route::patch('/billing/appointment-payments/{payment}/refund', [BillingController::class, 'refundAppointment'])->name('billing.appointments.refund');
+
+        Route::get('/refunds', RefundController::class)->name('refunds.index');
+        Route::patch('/refunds/{payment}/refund', [RefundController::class, 'refund'])->name('refunds.refund');
 
         Route::get('/meeting-requests', [MeetingRequestController::class, 'index'])->name('meeting-requests.index');
         Route::get('/meeting-requests/{meetingRequest}', [MeetingRequestController::class, 'show'])->name('meeting-requests.show');
@@ -43,6 +47,8 @@ Route::middleware(['auth', 'role:admin'])
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::put('/settings/free-preview', [SettingsController::class, 'updateFreePreview'])
             ->name('settings.free-preview.update');
+        Route::put('/settings/applicant-free-preview', [SettingsController::class, 'updateApplicantFreePreview'])
+            ->name('settings.applicant-free-preview.update');
         Route::put('/settings/appointment-deposit', [SettingsController::class, 'updateAppointmentDeposit'])
             ->name('settings.appointment.update');
         Route::put('/settings/location-autocomplete', [SettingsController::class, 'updateLocationAutocomplete'])

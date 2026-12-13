@@ -78,6 +78,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(SocialAccount::class);
     }
 
+    public function hasGoogleAccount(): bool
+    {
+        return $this->relationLoaded('socialAccounts')
+            ? $this->socialAccounts->contains('provider', 'google')
+            : $this->socialAccounts()->where('provider', 'google')->exists();
+    }
+
     public function isActive(): bool
     {
         return ! $this->isSuspended();

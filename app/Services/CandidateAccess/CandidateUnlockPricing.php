@@ -55,6 +55,24 @@ final class CandidateUnlockPricing
         );
     }
 
+    public function applicantFreePreviewLimit(): int
+    {
+        $limit = (int) PlatformSetting::valueFor(
+            'applicant_unlock.free_preview_limit',
+            (string) config('livwork.candidate_unlock.default_applicant_free_preview_limit', 1),
+        );
+
+        return max(0, min($limit, (int) config('livwork.candidate_unlock.max_free_preview_limit', 50)));
+    }
+
+    public function updateApplicantFreePreviewLimit(int $freePreviewLimit): void
+    {
+        PlatformSetting::putValue(
+            'applicant_unlock.free_preview_limit',
+            (string) max(0, min($freePreviewLimit, (int) config('livwork.candidate_unlock.max_free_preview_limit', 50))),
+        );
+    }
+
     public function formatAmount(int $minor, ?string $currency = null): string
     {
         $currency ??= $this->currency();

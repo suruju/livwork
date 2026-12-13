@@ -46,7 +46,7 @@
                         <x-button :href="route('employer.vacancies.edit', $vacancy)" variant="secondary">{{ __('Review vacancy') }}</x-button>
                     </x-slot:action>
                 </x-empty-state>
-            @elseif (! $isUnlocked)
+            @elseif (! $isUnlocked && empty($previewProfileIds))
                 <x-card :title="__('Applicant records are locked')" :description="__('Unlock this vacancy to review applicant profiles, cover letters, and resumes.')">
                     <div class="flex flex-col gap-4 rounded-xl border border-line bg-panel-strong/40 p-5 sm:flex-row sm:items-center sm:justify-between">
                         <div class="min-w-0">
@@ -72,18 +72,60 @@
                     @endif
                 </x-card>
             @else
+                @if (! $isUnlocked)
+                    <x-card class="mb-6" :title="__('Unlock all applicant records')" :description="__('Preview applicants are shown for free. Unlock this vacancy to review every applicant record, update statuses, and download resumes.')">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <p class="text-sm font-semibold text-ink">
+                                {{ trans_choice(':count applicant shown for free.|:count applicants shown for free.', count($previewProfileIds)) }}
+                                {{ trans_choice(':count applicant still locked.|:count applicants still locked.', $remainingLockedCount) }}
+                            </p>
+
+                            @if ($canUnlock)
+                                <form method="POST" action="{{ route('employer.vacancies.candidates.unlock', $vacancy) }}" class="shrink-0 space-y-2">
+                                    @csrf
+                                    <x-button type="submit">{{ __('Unlock for :price', ['price' => $priceLabel]) }}</x-button>
+                                    <p class="text-center text-xs text-ink-muted">{{ __('Demo payment only.') }}</p>
+                                </form>
+                            @else
+                                <x-badge variant="warning">{{ __('Vacancy closed') }}</x-badge>
+                            @endif
+                        </div>
+                    </x-card>
+                @endif
+
                 <x-table :headers="[__('Applicant'), __('Status'), __('Applied'), __('Actions')]">
                     @foreach ($applications as $application)
+                        @php
+                            $isPreview = ! $isUnlocked && in_array((int) $application->student_profile_id, $previewProfileIds, true);
+                            $canAccess = $isUnlocked || $isPreview;
+                        @endphp
                         <tr>
                             <td class="px-4 py-4">
-                                <div class="min-w-44">
-                                    <a href="{{ route('employer.applications.show', $application) }}" class="font-semibold text-ink transition hover:text-brand-700">{{ $application->studentProfile->user->name }}</a>
-                                    <p class="mt-1 text-xs text-ink-muted">{{ $application->studentProfile->headline ?: __('Student applicant') }}</p>
-                                </div>
+                                @if ($canAccess)
+                                    <div class="min-w-44">
+                                        <a href="{{ route('employer.applications.show', $application) }}" class="font-semibold text-ink transition hover:text-brand-700">{{ $application->studentProfile->user->name }}</a>
+                                        <p class="mt-1 text-xs text-ink-muted">{{ $application->studentProfile->headline ?: __('Student applicant') }}</p>
+                                    </div>
+                                @else
+                                    <div class="min-w-44" aria-hidden="true">
+                                        <span class="inline-block h-3 w-28 rounded bg-panel-strong blur-[3px]"></span>
+                                        <span class="mt-1.5 block h-2.5 w-40 rounded bg-panel-strong/80 blur-[2px]"></span>
+                                    </div>
+                                    <span class="sr-only">{{ __('Locked applicant') }}</span>
+                                @endif
                             </td>
 
                             <td class="px-4 py-4">
-                                <x-badge :variant="$application->status->badgeVariant()">{{ $application->status->label() }}</x-badge>
+                                @if ($canAccess)
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <x-badge :variant="$application->status->badgeVariant()">{{ $application->status->label() }}</x-badge>
+                                        @if ($isPreview)
+                                            <x-badge variant="info">{{ __('Free preview') }}</x-badge>
+                                        @endif
+                                    </div>
+                                @else
+                                    <x-badge variant="neutral">{{ __('Locked') }}</x-badge>
+                                @endif
                             </td>
 
                             <td class="px-4 py-4 text-ink-muted">
@@ -91,7 +133,11 @@
                             </td>
 
                             <td class="px-4 py-4">
-                                <x-button :href="route('employer.applications.show', $application)" variant="ghost">{{ __('Review') }}</x-button>
+                                @if ($canAccess)
+                                    <x-button :href="route('employer.applications.show', $application)" variant="ghost">{{ __('Review') }}</x-button>
+                                @else
+                                    <span class="text-xs font-medium text-ink-muted">{{ __('Unlock to view') }}</span>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

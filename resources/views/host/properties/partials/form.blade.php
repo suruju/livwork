@@ -32,6 +32,10 @@
             <x-input name="available_from" type="date" :label="__('Available from')" :value="$property?->available_from?->format('Y-m-d')" required />
         </div>
 
+        <div class="mt-5">
+            <x-input name="google_maps_url" type="url" :label="__('Google Maps link')" :value="$property?->google_maps_url" maxlength="2048" placeholder="https://maps.app.goo.gl/..." :hint="__('Optional. Paste the link from Google Maps (Share) so students can open the exact location in Google Maps.')" />
+        </div>
+
         <div class="mt-5 grid gap-5 sm:grid-cols-3">
             <x-input name="monthly_rent" type="number" :label="__('Monthly rent')" :value="$property?->monthly_rent" required min="0" max="100000" placeholder="e.g. 650" />
 
@@ -83,6 +87,8 @@
             <x-input name="bedrooms" type="number" :label="__('Bedrooms')" :value="$property?->bedrooms" min="0" max="20" :hint="__('Optional.')" />
 
             <x-input name="bathrooms" type="number" :label="__('Bathrooms')" :value="$property?->bathrooms" min="0" max="20" :hint="__('Optional.')" />
+
+            <x-input name="area_dimension" :label="__('Area / dimensions')" :value="$property?->area_dimension" maxlength="80" placeholder="{{ __('e.g. 15 × 16 ft · 240 sq ft') }}" :hint="__('Optional. The size or dimensions of the room, house, or apartment.')" />
         </div>
     </x-card>
 

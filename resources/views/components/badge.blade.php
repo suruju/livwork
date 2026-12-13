@@ -11,6 +11,7 @@
         'danger' => 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200',
         'info' => 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
         'violet' => 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200',
+        'orange' => 'bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-200',
     ];
 @endphp
 

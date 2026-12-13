@@ -49,6 +49,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'preview_student_profile_id',
     'preview_student_profile_ids',
     'preview_locked_at',
+    'preview_applicant_profile_ids',
+    'preview_applicant_locked_at',
     'published_at',
     'closed_at',
 ])]
@@ -80,6 +82,8 @@ class Vacancy extends Model
             'status' => VacancyStatus::class,
             'preview_student_profile_ids' => 'array',
             'preview_locked_at' => 'datetime',
+            'preview_applicant_profile_ids' => 'array',
+            'preview_applicant_locked_at' => 'datetime',
             'published_at' => 'datetime',
             'closed_at' => 'datetime',
         ];
@@ -205,6 +209,18 @@ class Vacancy extends Model
 
         return $this->preview_student_profile_id !== null
             ? [(int) $this->preview_student_profile_id]
+            : [];
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function previewApplicantProfileIds(): array
+    {
+        $ids = $this->preview_applicant_profile_ids;
+
+        return is_array($ids)
+            ? array_values(array_map('intval', $ids))
             : [];
     }
 

@@ -7,6 +7,7 @@ use App\Enums\AppointmentReminderStage;
 use Carbon\CarbonInterface;
 use Database\Factories\AppointmentPaymentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -96,6 +97,25 @@ class AppointmentPayment extends Model
     public function isPaid(): bool
     {
         return $this->status === AppointmentPaymentStatus::Paid;
+    }
+
+    /**
+     * Paid deposits awaiting a refund: the employer denied the candidate
+     * after the interview, so the refundable portion is still held.
+     */
+    public function scopePendingRefund(Builder $query): Builder
+    {
+        return $query
+            ->where('status', AppointmentPaymentStatus::Paid)
+            ->where('interview_status', 'denied');
+    }
+
+    /**
+     * Deposits whose refundable portion has been refunded.
+     */
+    public function scopeRefunded(Builder $query): Builder
+    {
+        return $query->where('status', AppointmentPaymentStatus::RefundedPartial);
     }
 
     public function canBeRescheduled(): bool

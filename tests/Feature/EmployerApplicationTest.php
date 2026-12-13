@@ -10,6 +10,7 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use App\Models\Vacancy;
 use App\Models\VacancyUnlock;
+use App\Services\CandidateAccess\CandidateUnlockPricing;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -35,6 +36,8 @@ class EmployerApplicationTest extends TestCase
 
     public function test_unpaid_employer_sees_locked_applicant_count_without_details(): void
     {
+        app(CandidateUnlockPricing::class)->updateApplicantFreePreviewLimit(0);
+
         $employer = User::factory()->employer()->create();
         $application = $this->applicationFor($employer);
 
@@ -77,6 +80,8 @@ class EmployerApplicationTest extends TestCase
 
     public function test_unpaid_employer_cannot_open_applicant_detail(): void
     {
+        app(CandidateUnlockPricing::class)->updateApplicantFreePreviewLimit(0);
+
         $employer = User::factory()->employer()->create();
         $application = $this->applicationFor($employer);
 

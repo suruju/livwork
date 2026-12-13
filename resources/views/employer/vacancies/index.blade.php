@@ -103,6 +103,15 @@
 
                             <div class="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="flex flex-wrap items-center gap-2">
+                                    @if ($vacancy->isOpen() && $vacancy->shortlisted_job_matches_count > 0)
+                                        <a href="{{ route('employer.vacancies.candidates.index', ['vacancy' => $vacancy, 'tab' => 'shortlisted']) }}" class="rounded-full transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-panel" aria-label="{{ __('View shortlisted candidates for :role', ['role' => $vacancy->title]) }}">
+                                            <x-badge variant="orange">
+                                                <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3.75A1.75 1.75 0 0 1 6.75 2h6.5A1.75 1.75 0 0 1 15 3.75v13.5a.75.75 0 0 1-1.14.64L10 15.5l-3.86 2.39A.75.75 0 0 1 5 17.25V3.75Z" /></svg>
+                                                {{ trans_choice(':count shortlisted', $vacancy->shortlisted_job_matches_count) }}
+                                            </x-badge>
+                                        </a>
+                                    @endif
+
                                     @if ($vacancy->isOpen())
                                         <a href="{{ route('employer.vacancies.candidates.index', $vacancy) }}" class="rounded-full transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-panel" aria-label="{{ __('View qualified candidates for :role', ['role' => $vacancy->title]) }}">
                                             <x-badge variant="info">
@@ -123,18 +132,6 @@
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2">
-                                    @if ($vacancy->isOpen())
-                                        <x-button :href="route('employer.vacancies.candidates.index', $vacancy)" variant="ghost">
-                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" d="M6 20v-6M12 20V6M18 20v-9" /></svg>
-                                            {{ __('Candidates') }}
-                                        </x-button>
-                                    @endif
-
-                                    <x-button :href="route('employer.vacancies.applicants.index', $vacancy)" variant="ghost">
-                                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9z" /></svg>
-                                        {{ trans_choice(':count applicant|:count applicants', $vacancy->applications_count) }}
-                                    </x-button>
-
                                     <x-button :href="route('employer.vacancies.edit', $vacancy)" variant="ghost">
                                         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 4.5 19.5 7.5 9 18l-4 1 1-4L16.5 4.5Zm-2 2 3 3" /></svg>
                                         {{ __('Edit') }}

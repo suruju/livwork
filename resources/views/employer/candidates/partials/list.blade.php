@@ -1,6 +1,7 @@
 @php
     $previewProfileIds = $previewProfileIds ?? [];
     $shortlistedProfileIds = $shortlistedProfileIds ?? [];
+    $applicationIdByProfile = $applicationIdByProfile ?? [];
     $scheduledPayments = $scheduledPayments ?? collect();
     $tab = $tab ?? 'all';
     $isScheduledTab = $tab === 'scheduled';
@@ -38,6 +39,10 @@
                             ->map(fn (string $part): string => strtoupper(substr($part, 0, 1)))
                             ->join('');
                         $location = collect([$profile->city, $profile->country])->filter()->join(', ');
+                        $applicationId = $applicationIdByProfile[$profile->id] ?? null;
+                        $profileUrl = $match->score >= $threshold || ! $applicationId
+                            ? route('employer.vacancies.candidates.show', [$vacancy, $profile])
+                            : route('employer.applications.show', $applicationId);
                     @endphp
 
                     <article
@@ -51,7 +56,7 @@
                                 </span>
 
                                 <div class="min-w-0">
-                                    <a href="{{ route('employer.vacancies.candidates.show', [$vacancy, $profile]) }}" class="font-semibold text-ink transition hover:text-brand-700">{{ $profile->user->name }}</a>
+                                    <a href="{{ $profileUrl }}" class="font-semibold text-ink transition hover:text-brand-700">{{ $profile->user->name }}</a>
                                     <p class="mt-0.5 truncate text-sm text-ink-muted">{{ $profile->headline ?: __('Student candidate') }}</p>
 
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
@@ -103,7 +108,7 @@
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2">
-                                <x-button :href="route('employer.vacancies.candidates.show', [$vacancy, $profile])" variant="ghost">
+                                <x-button :href="$profileUrl" variant="ghost">
                                     <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
                                     {{ __('View profile') }}
                                 </x-button>
@@ -171,8 +176,12 @@
                     $isShortlisted = in_array($profile->id, $shortlistedProfileIds, true);
                     $scheduledPayment = $scheduledPayments->get($profile->id);
                     $isScheduled = $scheduledPayment !== null;
-                    $isLocked = ! $isUnlocked && ! $isPreview && ! $isScheduled;
+                    $isLocked = ! $isUnlocked && ! $isPreview && ! $isScheduled && ! $isShortlisted;
                     $isApplied = in_array($profile->id, $appliedProfileIds, true);
+                    $applicationId = $applicationIdByProfile[$profile->id] ?? null;
+                    $profileUrl = $match->score >= $threshold || ! $applicationId
+                        ? route('employer.vacancies.candidates.show', [$vacancy, $profile])
+                        : route('employer.applications.show', $applicationId);
                     $initials = collect(explode(' ', trim($profile->user->name)))
                         ->filter()
                         ->take(2)
@@ -206,7 +215,7 @@
                                 </span>
 
                                 <div class="min-w-0">
-                                    <a href="{{ route('employer.vacancies.candidates.show', [$vacancy, $profile]) }}" class="font-semibold text-ink transition hover:text-brand-700">{{ $profile->user->name }}</a>
+                                    <a href="{{ $profileUrl }}" class="font-semibold text-ink transition hover:text-brand-700">{{ $profile->user->name }}</a>
                                     <p class="mt-0.5 truncate text-sm text-ink-muted">{{ $profile->headline ?: __('Student candidate') }}</p>
 
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
@@ -284,7 +293,7 @@
                                     {{ __('Unlock to view') }}
                                 </span>
                             @else
-                                <x-button :href="route('employer.vacancies.candidates.show', [$vacancy, $profile])" variant="ghost">
+                                <x-button :href="$profileUrl" variant="ghost">
                                     <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
                                     {{ __('View profile') }}
                                 </x-button>

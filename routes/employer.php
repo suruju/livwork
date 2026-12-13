@@ -36,6 +36,7 @@ Route::middleware(['auth', 'role:employer'])
 
         Route::get('/vacancies/{vacancy}/applicants', [ApplicationController::class, 'index'])->name('vacancies.applicants.index');
         Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
+        Route::post('/applications/{application}/shortlist', [ApplicationController::class, 'toggleShortlist'])->name('applications.shortlist');
         Route::patch('/applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');
         Route::get('/applications/{application}/resume', [ApplicationController::class, 'resume'])->middleware('throttle:20,1')->name('applications.resume');
         Route::get('/applications/{application}/resume/uploaded', [ApplicationController::class, 'uploadedResume'])->name('applications.resume.uploaded');

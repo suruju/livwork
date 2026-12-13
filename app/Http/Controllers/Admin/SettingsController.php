@@ -25,6 +25,7 @@ class SettingsController extends Controller
             'priceMinor' => $pricing->priceMinor(),
             'currency' => $pricing->currency(),
             'freePreviewLimit' => $pricing->freePreviewLimit(),
+            'applicantFreePreviewLimit' => $pricing->applicantFreePreviewLimit(),
             'maxFreePreviewLimit' => (int) config('livwork.candidate_unlock.max_free_preview_limit', 50),
             'currencies' => config('livwork.currencies'),
             'threshold' => (int) config('livwork.matching.recommended_threshold', 40),
@@ -60,6 +61,15 @@ class SettingsController extends Controller
         $pricing->updateFreePreviewLimit((int) $request->validated('free_preview_limit'));
 
         return back()->with('status', __('Free preview limit updated.'));
+    }
+
+    public function updateApplicantFreePreview(
+        UpdateFreePreviewLimitRequest $request,
+        CandidateUnlockPricing $pricing,
+    ): RedirectResponse {
+        $pricing->updateApplicantFreePreviewLimit((int) $request->validated('free_preview_limit'));
+
+        return back()->with('status', __('Free applicant preview limit updated.'));
     }
 
     public function updateAppointmentDeposit(

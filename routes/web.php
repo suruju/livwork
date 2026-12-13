@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\Auth\RoleOnboardingController;
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\ContactController;
@@ -54,6 +55,8 @@ Route::get('/auth/google/callback', [SocialLoginController::class, 'callback'])
 Route::middleware('auth')->group(function (): void {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.readAll');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+    Route::get('/account/settings', AccountSettingsController::class)->name('account.settings');
 
     Route::get('/onboarding/role', [RoleOnboardingController::class, 'show'])->name('onboarding.role');
     Route::put('/onboarding/role', [RoleOnboardingController::class, 'update'])->name('onboarding.role.update');

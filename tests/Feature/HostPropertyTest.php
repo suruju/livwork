@@ -181,6 +181,92 @@ class HostPropertyTest extends TestCase
         $this->assertModelExists($property);
     }
 
+    public function test_verified_host_can_create_a_property_with_area_google_maps_link_and_multiple_photos(): void
+    {
+        Storage::fake('public');
+
+        $host = $this->host();
+
+        $this->actingAs($host)
+            ->get(route('host.properties.create'))
+            ->assertOk()
+            ->assertSee('Area / dimensions')
+            ->assertSee('Google Maps link');
+
+        $response = $this->actingAs($host)
+            ->post(route('host.properties.store'), $this->propertyPayload([
+                'area_dimension' => '15 × 16 ft · 240 sq ft',
+                'google_maps_url' => 'https://maps.app.goo.gl/abcXYZ123',
+                'photos' => [
+                    UploadedFile::fake()->image('room-one.jpg', 1200, 800),
+                    UploadedFile::fake()->image('room-two.jpg', 1200, 800),
+                ],
+            ]));
+
+        $property = Property::query()->firstOrFail();
+
+        $response->assertRedirect(route('host.properties.edit', $property));
+        $this->assertSame('15 × 16 ft · 240 sq ft', $property->area_dimension);
+        $this->assertSame('https://maps.app.goo.gl/abcXYZ123', $property->google_maps_url);
+        $this->assertCount(2, $property->images);
+    }
+
+    public function test_google_maps_url_must_be_a_google_maps_link(): void
+    {
+        $host = $this->host();
+
+        $this->actingAs($host)
+            ->from(route('host.properties.create'))
+            ->post(route('host.properties.store'), $this->propertyPayload([
+                'google_maps_url' => 'https://example.com/not-a-maps-link',
+            ]))
+            ->assertRedirect(route('host.properties.create'))
+            ->assertSessionHasErrors('google_maps_url');
+
+        $this->actingAs($host)
+            ->from(route('host.properties.create'))
+            ->post(route('host.properties.store'), $this->propertyPayload([
+                'google_maps_url' => 'not-a-url',
+            ]))
+            ->assertRedirect(route('host.properties.create'))
+            ->assertSessionHasErrors('google_maps_url');
+
+        $this->assertDatabaseCount('properties', 0);
+    }
+
+    public function test_published_property_shows_area_and_google_maps_button_on_public_page(): void
+    {
+        $host = $this->host();
+        $property = $this->propertyFor($host);
+        $property->update([
+            'status' => PropertyStatus::Published,
+            'published_at' => now(),
+            'area_dimension' => '15 × 16 ft · 240 sq ft',
+            'google_maps_url' => 'https://maps.app.goo.gl/abcXYZ123',
+        ]);
+
+        $this->get(route('housing.show', $property))
+            ->assertOk()
+            ->assertSee('15 × 16 ft · 240 sq ft')
+            ->assertSee('View on Google Maps')
+            ->assertSee('https://maps.app.goo.gl/abcXYZ123', false);
+    }
+
+    public function test_property_without_google_maps_link_shows_no_map_button_on_public_page(): void
+    {
+        $host = $this->host();
+        $property = $this->propertyFor($host, ['area_dimension' => null, 'google_maps_url' => null]);
+        $property->update([
+            'status' => PropertyStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $this->get(route('housing.show', $property))
+            ->assertOk()
+            ->assertDontSee('View on Google Maps')
+            ->assertSee('Area / dimensions');
+    }
+
     public function test_verified_host_can_upload_property_photos(): void
     {
         Storage::fake('public');

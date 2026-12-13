@@ -9,10 +9,12 @@ use App\Models\MeetingRequest;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Models\Vacancy;
+use App\Notifications\AppointmentScheduledNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use App\Services\Payments\AppointmentDepositPricing;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -139,6 +141,85 @@ class StudentAppointmentTest extends TestCase
             ->assertRedirect(route('student.appointments.index'));
 
         $this->assertDatabaseCount('appointment_payments', 1);
+    }
+
+    public function test_scheduling_a_meeting_notifies_the_employer_with_candidate_email_and_whatsapp_number(): void
+    {
+        [$student, $meetingRequest] = $this->appointmentForStudent();
+        $meetingRequest->loadMissing('company.user');
+        $employer = $meetingRequest->company->user;
+        $notification = $student->notifications()->firstOrFail();
+
+        Notification::fake();
+
+        $this->actingAs($student)
+            ->post(route('student.appointments.pay', $notification->id), [
+                'gateway' => 'paypal',
+                'scheduled_for' => now()->addWeek()->format('Y-m-d\TH:i'),
+                'agreed' => '1',
+            ])
+            ->assertRedirect();
+
+        $payment = AppointmentPayment::query()->firstOrFail();
+        $payment->studentProfile->update(['phone' => '+977 980-1234567']);
+
+        $this->actingAs($student)
+            ->post(route('student.appointments.payments.demo.approve', $payment))
+            ->assertRedirect(route('student.appointments.index'));
+
+        $this->assertTrue($payment->fresh()->isPaid());
+
+        Notification::assertSentTo($employer, AppointmentScheduledNotification::class,
+            function (AppointmentScheduledNotification $n) use ($employer, $student): bool {
+                $data = $n->toArray($employer);
+                $mail = $n->toMail($employer);
+
+                return $data['candidate_email'] === $student->email
+                    && $data['candidate_phone'] === '+977 980-1234567'
+                    && str_contains($data['message'], $student->email)
+                    && str_contains($data['message'], '+977 980-1234567')
+                    && collect($mail->introLines)->contains(fn (string $line): bool => str_contains($line, $student->email))
+                    && collect($mail->introLines)->contains(fn (string $line): bool => str_contains($line, '+977 980-1234567'));
+            });
+
+        Notification::assertSentToTimes($employer, AppointmentScheduledNotification::class, 1);
+        Notification::assertNotSentTo($student, AppointmentScheduledNotification::class);
+    }
+
+    public function test_scheduling_notification_notes_when_no_whatsapp_number_is_on_the_profile(): void
+    {
+        [$student, $meetingRequest] = $this->appointmentForStudent();
+        $meetingRequest->loadMissing('company.user');
+        $employer = $meetingRequest->company->user;
+        $notification = $student->notifications()->firstOrFail();
+
+        Notification::fake();
+
+        $this->actingAs($student)
+            ->post(route('student.appointments.pay', $notification->id), [
+                'gateway' => 'paypal',
+                'scheduled_for' => now()->addWeek()->format('Y-m-d\TH:i'),
+                'agreed' => '1',
+            ])
+            ->assertRedirect();
+
+        $payment = AppointmentPayment::query()->firstOrFail();
+        $payment->studentProfile->update(['phone' => null]);
+
+        $this->actingAs($student)
+            ->post(route('student.appointments.payments.demo.approve', $payment))
+            ->assertRedirect(route('student.appointments.index'));
+
+        Notification::assertSentTo($employer, AppointmentScheduledNotification::class,
+            function (AppointmentScheduledNotification $n) use ($employer, $student): bool {
+                $data = $n->toArray($employer);
+                $mail = $n->toMail($employer);
+
+                return $data['candidate_email'] === $student->email
+                    && $data['candidate_phone'] === null
+                    && str_contains($data['message'], 'not provided')
+                    && collect($mail->introLines)->contains(fn (string $line): bool => str_contains($line, 'WhatsApp (mobile): not provided'));
+            });
     }
 
     public function test_another_student_cannot_open_the_schedule_page(): void

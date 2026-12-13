@@ -38,6 +38,7 @@ return [
         'default_price_minor' => (int) env('LivWork_CANDIDATE_UNLOCK_PRICE', 2900),
         'default_currency' => env('LivWork_CANDIDATE_UNLOCK_CURRENCY', 'GBP'),
         'default_free_preview_limit' => (int) env('LivWork_FREE_PREVIEW_LIMIT', 1),
+        'default_applicant_free_preview_limit' => (int) env('LivWork_APPLICANT_FREE_PREVIEW_LIMIT', 1),
         'max_price_minor' => 1000000,
         'max_free_preview_limit' => 50,
     ],

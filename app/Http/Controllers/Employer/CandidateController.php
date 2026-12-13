@@ -15,6 +15,8 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use App\Models\Vacancy;
 use App\Notifications\AppointmentRescheduledNotification;
+use App\Notifications\InterviewStatusUpdatedNotification;
+use App\Notifications\MeetingRequestSubmittedNotification;
 use App\Services\CandidateAccess\CandidateUnlockPricing;
 use Carbon\Carbon;
 use Closure;
@@ -59,7 +61,7 @@ class CandidateController extends Controller
         $scheduledProfileIds = $scheduledPayments->keys()->all();
 
         $candidateMatches = $isOpen
-            ? $vacancy->qualifiedJobMatches()
+            ? ($tab === 'all' ? $vacancy->qualifiedJobMatches() : $vacancy->jobMatches())
                 ->with(['studentProfile.user'])
                 ->when($tab === 'shortlisted', fn (Builder $query): Builder => $query->shortlisted())
                 ->when($tab === 'scheduled', fn (Builder $query): Builder => $query->whereIn('student_profile_id', $scheduledProfileIds))
@@ -97,6 +99,9 @@ class CandidateController extends Controller
             'isUnlocked' => $isUnlocked,
             'candidateMatches' => $candidateMatches,
             'appliedProfileIds' => $appliedProfileIds,
+            'applicationIdByProfile' => $vacancy->applications()->pluck('id', 'student_profile_id')
+                ->map(fn (mixed $id): int => (int) $id)
+                ->all(),
             'shortlistedProfileIds' => $shortlistedProfileIds,
             'shortlistedCount' => count($shortlistedProfileIds),
             'scheduledCount' => $scheduledPayments->count(),
@@ -203,6 +208,8 @@ class CandidateController extends Controller
 
         abort_if($payment === null, 404);
 
+        $previousInterviewStatus = $payment->interview_status;
+
         $payment->update(['interview_status' => $data['interview_status']]);
 
         // Hired keeps the deposit (forfeited); moving away from hired makes the
@@ -211,6 +218,18 @@ class CandidateController extends Controller
             $payment->update(['status' => AppointmentPaymentStatus::Forfeited]);
         } elseif ($data['interview_status'] !== 'hired' && $payment->status === AppointmentPaymentStatus::Forfeited) {
             $payment->update(['status' => AppointmentPaymentStatus::Paid]);
+        }
+
+        if ($data['interview_status'] !== $previousInterviewStatus) {
+            $recipients = collect([$payment->user])
+                ->merge(User::query()->where('role', UserRole::Admin)->get())
+                ->filter()
+                ->unique('id')
+                ->values();
+
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new InterviewStatusUpdatedNotification($payment->refresh()));
+            }
         }
 
         return back()->with('status', __('Record updated.'));
@@ -295,6 +314,15 @@ class CandidateController extends Controller
         abort_if($shortlistedCount === 0, 422);
 
         $isNewRequest = $requestVacancyMeeting->handle($vacancy, $request->user());
+
+        if ($isNewRequest) {
+            $meetingRequest = $vacancy->meetingRequest()->with(['vacancy', 'company'])->first();
+            $admins = User::query()->where('role', UserRole::Admin)->get();
+
+            if ($meetingRequest !== null && $admins->isNotEmpty()) {
+                Notification::send($admins, new MeetingRequestSubmittedNotification($meetingRequest));
+            }
+        }
 
         return back()->with(
             'status',

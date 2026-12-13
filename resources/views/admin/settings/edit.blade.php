@@ -72,6 +72,42 @@
         </form>
     </x-card>
 
+    <x-card :title="__('Free applicant previews')" :description="__('Control how many applicants employers can view for free before paying to unlock a vacancy.')">
+        <form method="POST" action="{{ route('admin.settings.applicant-free-preview.update') }}" class="space-y-5">
+            @csrf
+            @method('PUT')
+
+            <div class="grid gap-5 sm:grid-cols-2">
+                <x-input
+                    name="free_preview_limit"
+                    type="number"
+                    step="1"
+                    min="0"
+                    max="{{ $maxFreePreviewLimit }}"
+                    :label="__('Free preview applicants')"
+                    :value="old('free_preview_limit', $applicantFreePreviewLimit)"
+                    :hint="__('Applicants shown for free per vacancy. Set 0 to lock all. Preview applicants can be viewed and shortlisted, but status changes and resume downloads still require unlocking.')"
+                    required
+                />
+
+                <div class="rounded-xl border border-line bg-panel-strong/40 px-4 py-3">
+                    <p class="text-sm text-ink-muted">{{ __('Currently allowed') }}</p>
+                    <p class="mt-1 text-3xl font-semibold tracking-tight text-ink">{{ $applicantFreePreviewLimit }}</p>
+                    <p class="mt-2 text-xs text-ink-muted">{{ trans_choice(':count applicant|:count applicants', $applicantFreePreviewLimit) }}</p>
+                </div>
+            </div>
+
+            <x-alert type="info">
+                {{ __('This applies to every vacancy. Preview applicants are ranked by match score (applicants without a match rank last), and previews already shown stay shown when the limit rises.') }}
+            </x-alert>
+
+            <div class="flex items-center gap-3">
+                <x-button type="submit">{{ __('Save free applicant preview limit') }}</x-button>
+                <p class="text-sm text-ink-muted">{{ __('Maximum: :max', ['max' => $maxFreePreviewLimit]) }}</p>
+            </div>
+        </form>
+    </x-card>
+
     <x-card :title="__('Jobseeker appointment deposit')" :description="__('Set the service charge a jobseeker pays to schedule an interview appointment, and how much is refundable if they attend but are not selected.')">
         <form method="POST" action="{{ route('admin.settings.appointment.update') }}" class="space-y-5">
             @csrf

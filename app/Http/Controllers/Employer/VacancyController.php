@@ -36,7 +36,11 @@ class VacancyController extends Controller
         return view('employer.vacancies.index', [
             'company' => $company,
             'vacancies' => $company->vacancies()
-                ->withCount(['applications', 'qualifiedJobMatches'])
+                ->withCount([
+                    'applications',
+                    'qualifiedJobMatches',
+                    'jobMatches as shortlisted_job_matches_count' => fn ($query) => $query->shortlisted(),
+                ])
                 ->withExists([
                     'meetingRequest as schedule_requested' => fn ($query) => $query->whereIn('status', [
                         MeetingRequestStatus::Pending,

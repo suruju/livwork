@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\AppointmentRejectedNotification;
 use App\Notifications\AppointmentReminderNotification;
 use App\Notifications\AppointmentRescheduledNotification;
+use App\Notifications\AppointmentScheduledNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use App\Services\Payments\AppointmentDepositPricing;
 use App\Services\Payments\FonepayGateway;
@@ -344,6 +345,18 @@ class AppointmentController extends Controller
             ->where('id', $payment->notification_id)
             ->first()
             ?->markAsRead();
+
+        $payment->loadMissing(['company.user']);
+
+        $recipients = collect([$payment->company?->user])
+            ->merge(User::query()->where('role', UserRole::Admin)->get())
+            ->filter()
+            ->unique('id')
+            ->values();
+
+        if ($recipients->isNotEmpty()) {
+            Notification::send($recipients, new AppointmentScheduledNotification($payment));
+        }
     }
 
     private function redirectScheduled(?AppointmentPayment $payment = null): RedirectResponse

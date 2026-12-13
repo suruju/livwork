@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\RefundAppointmentPayment;
 use App\Enums\AppointmentPaymentStatus;
 use App\Enums\VacancyUnlockStatus;
 use App\Http\Controllers\Controller;
@@ -9,13 +10,11 @@ use App\Models\AppointmentPayment;
 use App\Models\VacancyUnlock;
 use App\Services\CandidateAccess\CandidateUnlockPricing;
 use App\Services\Payments\AppointmentDepositPricing;
-use App\Services\Payments\PayPalGateway;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class BillingController extends Controller
@@ -218,43 +217,18 @@ class BillingController extends Controller
         return back()->with('status', __('Payment restored. The employer can access this vacancy again.'));
     }
 
-    public function refundAppointment(AppointmentPayment $payment, PayPalGateway $payPal): RedirectResponse
+    public function refundAppointment(AppointmentPayment $payment, RefundAppointmentPayment $refunder): RedirectResponse
     {
-        abort_unless($payment->isPaid() && $payment->interview_status !== 'hired', 422);
-
-        $reference = $this->refundReference($payment, $payPal);
+        $reference = $refunder->handle($payment);
 
         if ($reference === null) {
             return back()->withErrors(['gateway' => __('The refund could not be processed by the payment gateway. Please try again.')]);
         }
 
-        $payment->update([
-            'status' => AppointmentPaymentStatus::RefundedPartial,
-            'refund_reference' => $reference,
-            'refunded_at' => now(),
-        ]);
-
         return back()->with('status', __('Refunded :amount to :name.', [
             'amount' => $payment->refundableLabel(),
             'name' => $payment->user?->name ?? __('the jobseeker'),
         ]));
-    }
-
-    private function refundReference(AppointmentPayment $payment, PayPalGateway $payPal): ?string
-    {
-        if ($payment->gateway_mode === 'sandbox' && $payment->gateway === 'paypal' && $payPal->isConfigured() && filled($payment->capture_reference)) {
-            try {
-                return $payPal->refundCapture($payment->capture_reference, $payment->refundable_minor, $payment->currency);
-            } catch (\Throwable) {
-                return null;
-            }
-        }
-
-        if ($payment->gateway_mode === 'sandbox' && $payment->gateway === 'fonepay') {
-            return 'FONEPAY-MANUAL-'.strtoupper(Str::random(10));
-        }
-
-        return 'DEMO-REFUND-'.strtoupper(Str::random(10));
     }
 
     private function queryString(Request $request, string $key): ?string

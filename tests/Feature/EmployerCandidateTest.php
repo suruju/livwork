@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\AppointmentPaymentStatus;
 use App\Enums\VacancyUnlockStatus;
+use App\Models\Application;
 use App\Models\AppointmentPayment;
 use App\Models\Company;
 use App\Models\JobMatch;
@@ -41,6 +42,59 @@ class EmployerCandidateTest extends TestCase
             ->assertOk()
             ->assertSee('2 candidates')
             ->assertDontSee('3 candidates');
+    }
+
+    public function test_vacancy_index_shows_orange_shortlisted_button_before_candidates_without_duplicate_buttons(): void
+    {
+        [$employer, , $vacancy] = $this->employerWithVacancy();
+
+        $qualified = $this->createMatch($vacancy, 'Shortlisted Qualified', 82);
+        $qualified->update(['shortlisted_at' => now()]);
+        $applicantOnly = $this->createMatch($vacancy, 'Shortlisted Applicant', 12);
+        $applicantOnly->update(['shortlisted_at' => now()]);
+
+        Application::factory()
+            ->for($vacancy)
+            ->for($applicantOnly->studentProfile, 'studentProfile')
+            ->create();
+
+        $response = $this->actingAs($employer)
+            ->get(route('employer.vacancies.index'))
+            ->assertOk()
+            ->assertSee('2 shortlisted')
+            ->assertSeeInOrder(['2 shortlisted', '1 candidate']);
+
+        // Left badges are the only candidate/applicant links now: the
+        // shortlisted badge, the candidates badge, and the applicants badge.
+        $content = $response->getContent();
+        $this->assertSame(2, substr_count($content, route('employer.vacancies.candidates.index', $vacancy)));
+        $this->assertSame(1, substr_count($content, route('employer.vacancies.candidates.index', [$vacancy, 'tab' => 'shortlisted'])));
+        $this->assertSame(1, substr_count($content, route('employer.vacancies.applicants.index', $vacancy)));
+    }
+
+    public function test_shortlisted_tab_is_reachable_when_only_applicants_exist(): void
+    {
+        [$employer, , $vacancy] = $this->employerWithVacancy();
+
+        $applicantOnly = $this->createMatch($vacancy, 'Only Applicant Shortlisted', 12);
+        $applicantOnly->update(['shortlisted_at' => now()]);
+
+        Application::factory()
+            ->for($vacancy)
+            ->for($applicantOnly->studentProfile, 'studentProfile')
+            ->create();
+
+        $this->actingAs($employer)
+            ->get(route('employer.vacancies.index'))
+            ->assertOk()
+            ->assertSee('1 shortlisted')
+            ->assertSee('0 candidates');
+
+        $this->actingAs($employer)
+            ->get(route('employer.vacancies.candidates.index', [$vacancy, 'tab' => 'shortlisted']))
+            ->assertOk()
+            ->assertSee('Only Applicant Shortlisted')
+            ->assertDontSee('No qualified candidates yet');
     }
 
     public function test_dashboard_qualified_candidate_count_links_to_candidate_list(): void

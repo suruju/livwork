@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AppointmentPayment;
 use App\Models\MeetingRequest;
 use App\Notifications\MeetingAppointmentRequestedNotification;
+use App\Notifications\MeetingRequestStatusNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -155,41 +156,74 @@ class MeetingRequestController extends Controller
 
         $user->notify(new MeetingAppointmentRequestedNotification($meetingRequest));
 
+        $wasScheduled = $meetingRequest->isScheduled();
+
         $meetingRequest->update([
             'status' => MeetingRequestStatus::Scheduled,
             'scheduled_at' => $meetingRequest->scheduled_at ?? now(),
         ]);
+
+        if (! $wasScheduled) {
+            $this->notifyEmployer($meetingRequest);
+        }
 
         return back()->with('status', __('Appointment request sent to :name.', ['name' => $match->studentProfile->user->name]));
     }
 
     public function schedule(MeetingRequest $meetingRequest): RedirectResponse
     {
+        $wasScheduled = $meetingRequest->isScheduled();
+
         $meetingRequest->update([
             'status' => MeetingRequestStatus::Scheduled,
             'scheduled_at' => $meetingRequest->scheduled_at ?? now(),
         ]);
+
+        if (! $wasScheduled) {
+            $this->notifyEmployer($meetingRequest);
+        }
 
         return back()->with('status', __('Meeting request marked as scheduled.'));
     }
 
     public function decline(MeetingRequest $meetingRequest): RedirectResponse
     {
+        $wasDeclined = $meetingRequest->isDeclined();
+
         $meetingRequest->update([
             'status' => MeetingRequestStatus::Declined,
             'scheduled_at' => null,
         ]);
+
+        if (! $wasDeclined) {
+            $this->notifyEmployer($meetingRequest);
+        }
 
         return back()->with('status', __('Meeting request declined.'));
     }
 
     public function reopen(MeetingRequest $meetingRequest): RedirectResponse
     {
+        $wasPending = $meetingRequest->isPending();
+
         $meetingRequest->update([
             'status' => MeetingRequestStatus::Pending,
             'scheduled_at' => null,
         ]);
 
+        if (! $wasPending) {
+            $this->notifyEmployer($meetingRequest);
+        }
+
         return back()->with('status', __('Meeting request reopened.'));
+    }
+
+    private function notifyEmployer(MeetingRequest $meetingRequest): void
+    {
+        $meetingRequest->loadMissing('company.user');
+
+        if ($employer = $meetingRequest->company?->user) {
+            $employer->notify(new MeetingRequestStatusNotification($meetingRequest->refresh()));
+        }
     }
 }

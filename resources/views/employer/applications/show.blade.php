@@ -148,6 +148,35 @@
             </div>
 
             <aside class="space-y-6">
+                @if ($vacancy->isOpen() && $application->status !== \App\Enums\ApplicationStatus::Withdrawn)
+                    <x-card :title="__('Shortlist')" :description="__('Keep this applicant on your radar for this vacancy. Shortlisted applicants can be included in a meeting request.')">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="text-sm text-ink-muted">{{ __('Status') }}</span>
+
+                            @if ($isShortlisted)
+                                <x-badge variant="warning">{{ __('Shortlisted') }}</x-badge>
+                            @else
+                                <x-badge variant="neutral">{{ __('Not shortlisted') }}</x-badge>
+                            @endif
+                        </div>
+
+                        <form method="POST" action="{{ route('employer.applications.shortlist', $application) }}" class="mt-4">
+                            @csrf
+
+                            @if ($isShortlisted)
+                                <x-button type="submit" variant="danger" class="w-full">{{ __('Remove from shortlist') }}</x-button>
+                            @else
+                                <x-button type="submit" variant="orange" class="w-full">
+                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path d="M5 3.75A1.75 1.75 0 0 1 6.75 2h6.5A1.75 1.75 0 0 1 15 3.75v13.5a.75.75 0 0 1-1.14.64L10 15.5l-3.86 2.39A.75.75 0 0 1 5 17.25V3.75Z" />
+                                    </svg>
+                                    {{ __('Short List Candidate') }}
+                                </x-button>
+                            @endif
+                        </form>
+                    </x-card>
+                @endif
+
                 <x-card :title="__('Application status')" :description="__('Students see these updates immediately.')">
                     <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel-strong/40 px-4 py-3">
                         <span class="text-sm text-ink-muted">{{ __('Current status') }}</span>
@@ -158,6 +187,12 @@
                         <div class="mt-4">
                             <x-alert type="warning">
                                 {{ __('The student withdrew this application, so its status can no longer be changed.') }}
+                            </x-alert>
+                        </div>
+                    @elseif ($isPreviewOnly)
+                        <div class="mt-4">
+                            <x-alert type="info">
+                                {{ __('This applicant is shown as a free preview. Unlock this vacancy to update the application status and download resumes.') }}
                             </x-alert>
                         </div>
                     @else
@@ -177,13 +212,25 @@
                 </x-card>
 
                 <x-card :title="__('Resume')" :description="__('Download the student’s generated or uploaded resume.')">
-                    <div class="space-y-3">
-                        <x-button :href="route('employer.applications.resume', $application)" variant="secondary" class="w-full">{{ __('Download generated PDF') }}</x-button>
+                    @if ($isPreviewOnly)
+                        <p class="text-sm leading-6 text-ink-muted">{{ __('Resume downloads are available after unlocking this vacancy.') }}</p>
 
-                        @if ($profile->resume_path)
-                            <x-button :href="route('employer.applications.resume.uploaded', $application)" variant="secondary" class="w-full">{{ __('Download uploaded resume') }}</x-button>
+                        @if ($vacancy->isOpen())
+                            <form method="POST" action="{{ route('employer.vacancies.candidates.unlock', $vacancy) }}" class="mt-4 space-y-2">
+                                @csrf
+                                <x-button type="submit" class="w-full">{{ __('Unlock applicant records') }}</x-button>
+                                <p class="text-center text-xs text-ink-muted">{{ __('Demo payment only.') }}</p>
+                            </form>
                         @endif
-                    </div>
+                    @else
+                        <div class="space-y-3">
+                            <x-button :href="route('employer.applications.resume', $application)" variant="secondary" class="w-full">{{ __('Download generated PDF') }}</x-button>
+
+                            @if ($profile->resume_path)
+                                <x-button :href="route('employer.applications.resume.uploaded', $application)" variant="secondary" class="w-full">{{ __('Download uploaded resume') }}</x-button>
+                            @endif
+                        </div>
+                    @endif
                 </x-card>
 
                 <x-card :title="__('Role')">

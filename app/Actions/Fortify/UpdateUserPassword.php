@@ -21,12 +21,18 @@ class UpdateUserPassword implements UpdatesUserPasswords
      */
     public function update(User $user, array $input): void
     {
+        if ($user->hasGoogleAccount()) {
+            throw ValidationException::withMessages([
+                'current_password' => [__('This account uses Google sign-in, so there is no LivWork password to change.')],
+            ]);
+        }
+
         Validator::make($input, [
             'current_password' => ['required', 'string', 'current_password:web'],
             'password' => $this->passwordRules(),
         ], [
             'current_password.current_password' => __('The provided password does not match your current password.'),
-        ])->validateWithBag('updatePassword');
+        ])->validate();
 
         $user->forceFill([
             'password' => Hash::make($input['password']),

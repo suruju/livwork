@@ -51,7 +51,7 @@
                     <x-alert type="warning" :title="__('Candidate access is closed')">
                         {{ __('You can view candidate profiles only while this vacancy is open. Reopen the vacancy to restore access.') }}
                     </x-alert>
-                @elseif ($qualifiedCount === 0)
+                @elseif ($qualifiedCount === 0 && $shortlistedCount === 0)
                     <x-empty-state :title="__('No qualified candidates yet')" :description="__('Candidates scoring :threshold or higher will appear here. Refresh matches after updating the vacancy or waiting for student profiles to change.', ['threshold' => $threshold])">
                         <x-slot:action>
                             <form method="POST" action="{{ route('employer.vacancies.candidates.refresh', $vacancy) }}">
@@ -131,6 +131,7 @@
                             'candidateMatches' => $candidateMatches,
                             'previewProfileIds' => $previewProfileIds,
                             'appliedProfileIds' => $appliedProfileIds,
+                            'applicationIdByProfile' => $applicationIdByProfile,
                             'shortlistedProfileIds' => $shortlistedProfileIds,
                             'scheduledPayments' => $scheduledPayments,
                             'isUnlocked' => $isUnlocked,

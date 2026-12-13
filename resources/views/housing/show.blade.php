@@ -122,11 +122,37 @@
                         </div>
 
                         <div class="flex items-start justify-between gap-4">
+                            <dt class="text-ink-muted">{{ __('Area / dimensions') }}</dt>
+                            <dd class="max-w-[60%] text-right font-medium break-words text-ink">{{ $property->area_dimension ?? __('Not listed') }}</dd>
+                        </div>
+
+                        <div class="flex items-start justify-between gap-4">
                             <dt class="text-ink-muted">{{ __('Maximum guests') }}</dt>
                             <dd class="text-right font-medium text-ink">{{ $property->max_guests }}</dd>
                         </div>
                     </dl>
                 </x-card>
+
+                @if ($property->google_maps_url)
+                    <x-card :title="__('Location')">
+                        <p class="flex items-center gap-1.5 text-sm text-ink-muted">
+                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                <path d="M10 17.5s5.5-4.7 5.5-9a5.5 5.5 0 1 0-11 0c0 4.3 5.5 9 5.5 9Z" />
+                                <circle cx="10" cy="8.5" r="1.8" />
+                            </svg>
+                            {{ collect([$property->address_area, $property->city, $property->country])->filter()->join(', ') }}
+                        </p>
+
+                        <div class="mt-4">
+                            <x-button :href="$property->google_maps_url" target="_blank" rel="noopener" class="w-full">
+                                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                    <path d="M8 3.5H3.5V16.5H16.5V12M10.5 3.5h6v6M16 4 8.5 11.5" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                {{ __('View on Google Maps') }}
+                            </x-button>
+                        </div>
+                    </x-card>
+                @endif
 
                 <x-card :title="__('About your host')">
                     <div class="flex items-center gap-3">

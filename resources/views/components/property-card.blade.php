@@ -34,6 +34,9 @@
             @if ($property->bedrooms)
                 <x-badge>{{ trans_choice(':count bedroom|:count bedrooms', $property->bedrooms) }}</x-badge>
             @endif
+            @if ($property->area_dimension)
+                <x-badge>{{ $property->area_dimension }}</x-badge>
+            @endif
         </div>
 
         <div class="mt-5 flex items-end justify-between gap-4 border-t border-line/80 pt-4">

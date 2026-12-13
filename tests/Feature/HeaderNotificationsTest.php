@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Vacancy;
 use App\Notifications\AppointmentRejectedNotification;
 use App\Notifications\AppointmentReminderNotification;
+use App\Notifications\AppointmentScheduledNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
@@ -121,6 +122,22 @@ class HeaderNotificationsTest extends TestCase
             $meetingRequest,
             now(),
             type: AppointmentReminderNotification::class,
+        );
+
+        $this->actingAs($employer)
+            ->post(route('notifications.read', $notification->id))
+            ->assertRedirect(route('employer.vacancies.candidates.index', [$meetingRequest->vacancy_id, 'tab' => 'scheduled']));
+    }
+
+    public function test_clicking_scheduled_notification_redirects_employer_to_scheduled_tab(): void
+    {
+        [$student, $meetingRequest, $employer] = $this->appointmentActors();
+        $notification = $this->notificationRow(
+            $employer,
+            'Interview scheduled.',
+            $meetingRequest,
+            now(),
+            type: AppointmentScheduledNotification::class,
         );
 
         $this->actingAs($employer)

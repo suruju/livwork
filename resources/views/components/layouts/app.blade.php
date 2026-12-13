@@ -121,6 +121,10 @@
                                             {{ __('Go to dashboard') }}
                                         </a>
 
+                                        <a href="{{ route('account.settings') }}" class="block rounded-lg px-3 py-2 text-sm text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
+                                            {{ __('Account settings') }}
+                                        </a>
+
                                         @if (auth()->user()->isStudent())
                                             <a href="{{ route('student.matches.index') }}" class="block rounded-lg px-3 py-2 text-sm text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
                                                 {{ __('My matches') }}
@@ -307,6 +311,10 @@
                                     {{ __('Host profile') }}
                                 </a>
                             @endif
+
+                            <a href="{{ route('account.settings') }}" class="block rounded-lg px-3 py-2 text-sm font-medium text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
+                                {{ __('Account settings') }}
+                            </a>
 
                             <form method="POST" action="{{ route('logout') }}" class="pt-2">
                                 @csrf

@@ -1519,4 +1519,64 @@ The header account avatar (desktop account button + dropdown identity, mobile-na
 - Shared residences had no photo capability, so it was added mirroring job seekers: `host_profiles.avatar_path` migration (run locally), `HostProfile.avatarUrl()` accessor, `UploadHostProfilePhoto` action (`host-avatars/{user_id}`, public disk), `StoreHostProfilePhotoRequest` (verified host; JPG/PNG/WebP, max 5MB) + `Host\ProfilePhotoController`, routes `POST/DELETE /host/profile/photo`, a Profile photo card on `/host/profile`, and the student-preview card uses the photo when present. Employers/admins keep the initial fallback.
 - Verification: `HeaderProfilePhotoTest` 6 passed, 30 assertions; full suite 381 passed, 1753 assertions; Pint, production build, and Blade view cache passed. Routes: 126 app routes (+3 Fortify = 129).
 
+## Post-Phase Update: Admin Refunds Section
+
+Added a **Refunds** group to the admin sidebar (mirroring Billing) with **Pending** and **Refunded** sub-menus at `/admin/refunds?segment=pending|refunded` (`admin.refunds.index`, default Pending).
+
+- **Pending** lists employer-denied jobseekers whose refundable deposit is still held (`AppointmentPayment::pendingRefund()` scope: `Paid` + `interview_status = denied`); amber cards with a Refund action. **Refunded** lists `RefundedPartial` payments (sky cards, refunded date + reference, no action). Search, pagination, and pending/refunded count/amount stat cards included.
+- Refund gateway logic extracted from `BillingController` into the shared `App\Actions\Admin\RefundAppointmentPayment` action; the new `PATCH /admin/refunds/{payment}/refund` (`admin.refunds.refund`) and the existing Billing refund route both use it with identical behavior/messages.
+- Verification: `AdminRefundTest` 6 passed, 45 assertions; `AdminBillingTest` still passing; full suite 400 passed, 1869 assertions; Pint, production build, and Blade view cache passed. Routes: 128 app routes (+3 Fortify = 131).
+
+## Post-Phase Update: Employer Scheduling Notification with Candidate Contact Details
+
+When a jobseeker completes the deposit payment and sets the interview schedule, the employer (company owner) now receives an `AppointmentScheduledNotification` (database + queued mail) — previously no notification was sent at scheduling time.
+
+- The email/in-app message includes the candidate's account email and WhatsApp (mobile) number from the profile `phone` field (with a "not provided" fallback), plus `candidate_email`/`candidate_phone` in the notification data, so the employer can agree the interview contact medium. Header-bell clicks and the mail button deep-link to the employer's Scheduled tab.
+- Scoped exception to hidden contact details: this scheduling notification is the only employer-facing surface showing jobseeker email/phone; candidate/applicant pages and employer-downloaded resumes remain hidden.
+- Verification: `StudentAppointmentTest` 13 passed, 67 assertions; `HeaderNotificationsTest` 12 passed, 42 assertions; full suite 403 passed, 1883 assertions; Pint, production build, and Blade view cache passed.
+
+## Post-Phase Update: Host Listing Area/Dimensions, Google Maps Link, and Multiple Photos
+
+Shared-residence (host) listings gained two optional fields on the create/edit form:
+
+- **Area / dimensions** (`properties.area_dimension`, free text max 80): size/dimensions of the room, house, or apartment in any unit (e.g. “15 × 16 ft · 240 sq ft”), shown on the public listing Room details and as a housing-board card badge.
+- **Google Maps link** (`properties.google_maps_url`, max 2048): host pastes their Google Maps share link; validated to http(s) Google hosts (`maps.app.goo.gl`, `goo.gl`, `google.*` incl. regional). The public page shows a Location card with a “View on Google Maps” button (new tab) when set.
+- **Multiple photos** verified as already supported (create: up to 8 per upload; edit page Photos card adds/removes more batches) and now covered by a create-with-two-photos test.
+- Verification: `HostPropertyTest` 18 passed, 102 assertions; full suite 407 passed, 1907 assertions; Pint, production build, and Blade view cache passed. Migration applied locally.
+
+## Post-Phase Update: Applicant Free Previews with Shortlist/Schedule Parity
+
+Applicants now mirror qualified candidates:
+
+- **Separate admin setting** “Free applicant previews” (`applicant_unlock.free_preview_limit`, default 1, max 50) in Admin → Settings, independent of the candidate limit.
+- **Persisted preview selection** (`SelectVacancyPreviewApplicant`, `preview_applicant_profile_ids` on the vacancy): ranked by JobMatch score (no match last), existing previews preserved, median-outward fill, withdrawn applications excluded, open vacancies only.
+- **Access:** preview applicants are fully visible and shortlistable; application status changes and resume downloads remain paid-unlock only. Locked applicants render blurred with an unlock banner; limit 0 keeps the previous fully-locked card.
+- **Schedule parity:** `POST /employer/applications/{application}/shortlist` ensures a JobMatch row and toggles the shared shortlist, so any applicant can join the vacancy meeting request → admin notify → deposit payment → Scheduled tab (with interview status + reschedule), even below the match threshold. Candidates-page Shortlisted/Scheduled tabs include them with profile links to the applicant page.
+- Verification: `ApplicantFreePreviewTest` 4 passed, 49 assertions; full suite 411 passed, 1956 assertions; Pint, production build, and Blade view cache passed. Migration applied locally.
+
+## Post-Phase Update: Vacancies Listing Shortlisted Shortcut and De-duplicated Actions
+
+- Employer vacancies listing now shows an orange **“N shortlisted”** badge-button before the Candidates badge whenever any qualified candidate or applicant is shortlisted (new `shortlisted_job_matches_count`), linking to the candidates Shortlisted tab. The duplicate right-hand Candidates/Applicants ghost buttons were removed; left-side count badges remain the navigation, with Edit/Publish/Close on the right.
+- Fixed the applicant-only dead end: the candidates page no longer hides its tabs behind “No qualified candidates yet” when shortlisted candidates exist (qualified count 0), so shortlisted applicants are viewable.
+- Verification: `EmployerCandidateTest` 36 passed, 168 assertions; full suite 413 passed, 1968 assertions; Pint, production build, and Blade view cache passed.
+
+## Post-Phase Update: Meeting-Lifecycle Notifications to Related Parties
+
+Every meeting/appointment lifecycle update now notifies the related parties (database + queued mail):
+
+- Employer meeting request (new/re-requested) → all admins (`MeetingRequestSubmittedNotification`; fixes the missing admin header-bell notification; repeats while pending do not re-notify).
+- Admin schedule/decline/reopen and first-notify Scheduled transition → employer (`MeetingRequestStatusNotification`, transition-only).
+- Jobseeker scheduling → employer **and admins** (`AppointmentScheduledNotification` widened to admins).
+- Employer interview-status change (actual changes only) → jobseeker + admins (`InterviewStatusUpdatedNotification`, tailored messages).
+- Admin deposit refund (shared `RefundAppointmentPayment` action) → jobseeker (`AppointmentRefundedNotification` with amount + reference).
+- Verification: `MeetingNotificationsTest` 7 passed, 38 assertions; full suite 420 passed, 2006 assertions; Pint, production build, and Blade view cache passed.
+
+## Post-Phase Update: Account Settings Password Change for All Categories
+
+New shared Account settings page (`/account/settings`) linked from the account dropdown and mobile nav for every signed-in category (job seeker, employer, shared residence, admin):
+
+- Password accounts get a change-password form posting to Fortify's existing `PUT /user/password` (current password required; 12+ mixed-case/number/symbol rules with confirmation; translated success toast via a custom `PasswordUpdateResponse` binding).
+- Google accounts are excluded server-side in `UpdateUserPassword` (`User::hasGoogleAccount()`), not just hidden in the UI — direct password-update calls on Google accounts are rejected, and their settings page explains Google manages the password.
+- Verification: `AccountSettingsTest` 5 passed, 68 assertions (all four categories change password and can sign in with it; wrong/weak/mismatched rejected; Google blocked; guests redirected); full suite 425 passed, 2074 assertions; Pint, production build, and Blade view cache passed.
+
 

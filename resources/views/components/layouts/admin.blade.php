@@ -64,6 +64,37 @@
                         </div>
                     </div>
 
+                    <div>
+                        <div @class([
+                            'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                            'text-ink' => request()->routeIs('admin.refunds.*'),
+                            'text-ink-muted' => ! request()->routeIs('admin.refunds.*'),
+                        ])>
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                <path d="M4 10a6 6 0 1 0 1.76-4.24M4 4v4h4" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            {{ __('Refunds') }}
+                        </div>
+
+                        <div class="mt-1 space-y-1 pl-9">
+                            <a href="{{ route('admin.refunds.index', ['segment' => 'pending']) }}" @class([
+                                'block rounded-lg px-3 py-1.5 text-sm transition',
+                                'bg-amber-50 font-medium text-amber-800 ring-1 ring-inset ring-amber-100' => request()->routeIs('admin.refunds.index') && request()->query('segment', 'pending') === 'pending',
+                                'text-ink-muted hover:bg-panel-strong hover:text-ink' => !(request()->routeIs('admin.refunds.index') && request()->query('segment', 'pending') === 'pending'),
+                            ]) @if (request()->routeIs('admin.refunds.index') && request()->query('segment', 'pending') === 'pending') aria-current="page" @endif>
+                                {{ __('Pending') }}
+                            </a>
+
+                            <a href="{{ route('admin.refunds.index', ['segment' => 'refunded']) }}" @class([
+                                'block rounded-lg px-3 py-1.5 text-sm transition',
+                                'bg-sky-50 font-medium text-sky-800 ring-1 ring-inset ring-sky-100' => request()->query('segment') === 'refunded',
+                                'text-ink-muted hover:bg-panel-strong hover:text-ink' => request()->query('segment') !== 'refunded',
+                            ]) @if (request()->query('segment') === 'refunded') aria-current="page" @endif>
+                                {{ __('Refunded') }}
+                            </a>
+                        </div>
+                    </div>
+
                     <a href="{{ route('admin.meeting-requests.index') }}" @class([
                         'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
                         'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.meeting-requests.*'),
