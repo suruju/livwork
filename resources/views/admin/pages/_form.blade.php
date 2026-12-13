@@ -38,7 +38,6 @@
         :hint="__('Use the editor toolbar to format the page. HTML is cleaned automatically when you save.')"
         :rows="16"
         data-rich-editor
-        required
     />
 
     <div class="flex flex-wrap gap-3">

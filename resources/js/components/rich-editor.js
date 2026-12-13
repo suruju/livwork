@@ -38,8 +38,14 @@ export function initRichEditors() {
             'a { color: #047857; }',
             'table { border-collapse: collapse; width: 100%; }',
             'th, td { border: 1px solid #dde8e2; padding: 0.5rem 0.75rem; }',
-            'blockquote { border-left: 3px solid #10b981; margin: 1rem 0; padding-left: 1rem; color: #5f736a; }',
+            'blockquote { border-left: 3px solid #10b981; margin: 1rem; color: #5f736a; }',
             'img { max-width: 100%; height: auto; }',
         ].join('\n'),
+        // Keep the backing textarea in sync so submits always carry the
+        // editor content (the textarea itself is hidden by TinyMCE and
+        // must not carry a native "required" constraint).
+        setup: (editor) => {
+            editor.on('change keyup', () => editor.save());
+        },
     });
 }
