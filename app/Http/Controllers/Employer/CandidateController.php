@@ -7,7 +7,6 @@ use App\Actions\Employer\SelectVacancyPreviewCandidate;
 use App\Actions\Employer\ToggleCandidateShortlist;
 use App\Actions\Employer\UnlockVacancyCandidates;
 use App\Enums\AppointmentPaymentStatus;
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Jobs\RefreshVacancyJobMatches;
 use App\Models\AppointmentPayment;
@@ -222,7 +221,7 @@ class CandidateController extends Controller
 
         if ($data['interview_status'] !== $previousInterviewStatus) {
             $recipients = collect([$payment->user])
-                ->merge(User::query()->where('role', UserRole::Admin)->get())
+                ->merge(User::query()->adminsWithSegment('meeting_requests')->get())
                 ->filter()
                 ->unique('id')
                 ->values();
@@ -286,7 +285,7 @@ class CandidateController extends Controller
 
         if ($previousScheduledFor !== null) {
             $recipients = collect([$payment->user])
-                ->merge(User::query()->where('role', UserRole::Admin)->get())
+                ->merge(User::query()->adminsWithSegment('meeting_requests')->get())
                 ->filter()
                 ->unique('id')
                 ->values();
@@ -317,7 +316,7 @@ class CandidateController extends Controller
 
         if ($isNewRequest) {
             $meetingRequest = $vacancy->meetingRequest()->with(['vacancy', 'company'])->first();
-            $admins = User::query()->where('role', UserRole::Admin)->get();
+            $admins = User::query()->adminsWithSegment('meeting_requests')->get();
 
             if ($meetingRequest !== null && $admins->isNotEmpty()) {
                 Notification::send($admins, new MeetingRequestSubmittedNotification($meetingRequest));

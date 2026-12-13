@@ -1579,4 +1579,14 @@ New shared Account settings page (`/account/settings`) linked from the account d
 - Google accounts are excluded server-side in `UpdateUserPassword` (`User::hasGoogleAccount()`), not just hidden in the UI — direct password-update calls on Google accounts are rejected, and their settings page explains Google manages the password.
 - Verification: `AccountSettingsTest` 5 passed, 68 assertions (all four categories change password and can sign in with it; wrong/weak/mismatched rejected; Google blocked; guests redirected); full suite 425 passed, 2074 assertions; Pint, production build, and Blade view cache passed.
 
+## Post-Phase Update: Custom Staff Roles with Segment-Based Admin Access
+
+Admins can now define custom staff roles under the new **Role Management** section (`/admin/role-management`) and assign them to staff accounts they create (admin-set initial password, verified immediately):
+
+- Staff keep `role=admin` plus a nullable `staff_role_id` (`admin_roles` with per-segment `segments` JSON). No staff role = super admin with full access, so existing admins/tests are unaffected. Employer/jobseeker/shared-residence flows are untouched.
+- Segments mirror the sidebar (Overview, Users, Billing, Refunds, Meeting requests, Pages, Google Login, Settings, Role Management), each **none/view/manage**. Enforcement is server-side via `EnsureAdminSegmentAccess` middleware regrouping every admin route; the sidebar and dashboard hide inaccessible sections/widgets, and staff without Overview land on their first permitted segment. Role managers can't grant full access or change their own role; roles in use can't be deleted.
+- Meeting-lifecycle admin notifications are segment-filtered (`adminsWithSegment` scope) so restricted staff only receive bell/email for Meeting requests segment access.
+- The section is split into two sub-menus for clarity: **Role Manage** (`/admin/role-management/roles`, role CRUD + segment levels; Create role card first, Staff roles below) and **Staff Manage** (`/admin/role-management/staff`, staff creation/assignment/suspension); the old `/admin/role-management` URL redirects to Role Manage.
+- Verification: `AdminRoleManagementTest` 9 passed, 65 assertions; full suite 434 passed, 2139 assertions; Pint, production build, and Blade view cache passed. Migrations applied locally.
+
 

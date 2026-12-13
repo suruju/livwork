@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AdminSegment;
 use App\Enums\AppointmentPaymentStatus;
 use App\Enums\UserRole;
 use App\Enums\VacancyUnlockStatus;
@@ -13,13 +14,27 @@ use App\Models\VacancyUnlock;
 use App\Services\CandidateAccess\CandidateUnlockPricing;
 use App\Services\Payments\AppointmentDepositPricing;
 use Carbon\CarbonPeriod;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(CandidateUnlockPricing $pricing, AppointmentDepositPricing $appointmentPricing): View
+    public function __invoke(Request $request, CandidateUnlockPricing $pricing, AppointmentDepositPricing $appointmentPricing): View|Response
     {
+        $user = $request->user();
+
+        if (! $user->canAccessAdminSegment('overview')) {
+            foreach (AdminSegment::cases() as $segment) {
+                if ($segment !== AdminSegment::Overview && $user->canAccessAdminSegment($segment->value)) {
+                    return redirect()->to($segment->defaultRoute());
+                }
+            }
+
+            abort(403);
+        }
+
         // One aggregate query for all user counts (was seven separate count() queries).
         $userCounts = User::query()
             ->selectRaw(

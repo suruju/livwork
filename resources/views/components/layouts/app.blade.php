@@ -162,9 +162,11 @@
                                                 {{ __('Admin console') }}
                                             </a>
 
+                                            @if (auth()->user()->canAccessAdminSegment('users'))
                                             <a href="{{ route('admin.users.index') }}" class="block rounded-lg px-3 py-2 text-sm text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
                                                 {{ __('Manage users') }}
                                             </a>
+                                            @endif
                                         @endif
 
                                         @if (auth()->user()->isVerifiedHost())
@@ -289,9 +291,11 @@
                                     {{ __('Admin') }}
                                 </a>
 
+                                @if (auth()->user()->canAccessAdminSegment('users'))
                                 <a href="{{ route('admin.users.index') }}" class="block rounded-lg px-3 py-2 text-sm font-medium text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
                                     {{ __('Manage users') }}
                                 </a>
+                                @endif
                             @endif
 
                             @if (auth()->user()->isVerifiedHost())

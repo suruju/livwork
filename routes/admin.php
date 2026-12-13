@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\GoogleLoginController;
 use App\Http\Controllers\Admin\MeetingRequestController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\RefundController;
+use App\Http\Controllers\Admin\RoleManagementController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -14,43 +15,102 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        // Overview: DashboardController itself redirects staff without the
+        // overview segment to their first permitted segment.
         Route::get('/', DashboardController::class)->name('dashboard');
 
-        Route::get('/billing', BillingController::class)->name('billing.index');
-        Route::patch('/billing/{unlock}/void', [BillingController::class, 'void'])->name('billing.void');
-        Route::patch('/billing/{unlock}/restore', [BillingController::class, 'restore'])->name('billing.restore');
-        Route::patch('/billing/appointment-payments/{payment}/refund', [BillingController::class, 'refundAppointment'])->name('billing.appointments.refund');
+        Route::middleware('admin.segment:users,view')->group(function () {
+            Route::get('/users', [UserController::class, 'index'])->name('users.index');
+            Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+        });
 
-        Route::get('/refunds', RefundController::class)->name('refunds.index');
-        Route::patch('/refunds/{payment}/refund', [RefundController::class, 'refund'])->name('refunds.refund');
+        Route::middleware('admin.segment:users,manage')->group(function () {
+            Route::patch('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
+            Route::patch('/users/{user}/restore', [UserController::class, 'restore'])->name('users.restore');
+            Route::patch('/users/{user}/host/verify', [UserController::class, 'verifyHost'])->name('users.host.verify');
+            Route::patch('/users/{user}/host/unverify', [UserController::class, 'unverifyHost'])->name('users.host.unverify');
+        });
 
-        Route::get('/meeting-requests', [MeetingRequestController::class, 'index'])->name('meeting-requests.index');
-        Route::get('/meeting-requests/{meetingRequest}', [MeetingRequestController::class, 'show'])->name('meeting-requests.show');
-        Route::post('/meeting-requests/{meetingRequest}/notify', [MeetingRequestController::class, 'notifyCandidate'])->name('meeting-requests.notify');
-        Route::patch('/meeting-requests/{meetingRequest}/schedule', [MeetingRequestController::class, 'schedule'])->name('meeting-requests.schedule');
-        Route::patch('/meeting-requests/{meetingRequest}/decline', [MeetingRequestController::class, 'decline'])->name('meeting-requests.decline');
-        Route::patch('/meeting-requests/{meetingRequest}/reopen', [MeetingRequestController::class, 'reopen'])->name('meeting-requests.reopen');
+        Route::middleware('admin.segment:billing,view')->group(function () {
+            Route::get('/billing', BillingController::class)->name('billing.index');
+        });
 
-        Route::get('/users', [UserController::class, 'index'])->name('users.index');
-        Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
-        Route::patch('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
-        Route::patch('/users/{user}/restore', [UserController::class, 'restore'])->name('users.restore');
-        Route::patch('/users/{user}/host/verify', [UserController::class, 'verifyHost'])->name('users.host.verify');
-        Route::patch('/users/{user}/host/unverify', [UserController::class, 'unverifyHost'])->name('users.host.unverify');
+        Route::middleware('admin.segment:billing,manage')->group(function () {
+            Route::patch('/billing/{unlock}/void', [BillingController::class, 'void'])->name('billing.void');
+            Route::patch('/billing/{unlock}/restore', [BillingController::class, 'restore'])->name('billing.restore');
+        });
 
-        Route::resource('/pages', PageController::class)->except(['show']);
+        Route::middleware('admin.segment:refunds,view')->group(function () {
+            Route::get('/refunds', RefundController::class)->name('refunds.index');
+        });
 
-        Route::get('/services/google-login', [GoogleLoginController::class, 'edit'])->name('services.google-login.edit');
-        Route::put('/services/google-login', [GoogleLoginController::class, 'update'])->name('services.google-login.update');
+        Route::middleware('admin.segment:refunds,manage')->group(function () {
+            Route::patch('/billing/appointment-payments/{payment}/refund', [BillingController::class, 'refundAppointment'])->name('billing.appointments.refund');
+            Route::patch('/refunds/{payment}/refund', [RefundController::class, 'refund'])->name('refunds.refund');
+        });
 
-        Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
-        Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
-        Route::put('/settings/free-preview', [SettingsController::class, 'updateFreePreview'])
-            ->name('settings.free-preview.update');
-        Route::put('/settings/applicant-free-preview', [SettingsController::class, 'updateApplicantFreePreview'])
-            ->name('settings.applicant-free-preview.update');
-        Route::put('/settings/appointment-deposit', [SettingsController::class, 'updateAppointmentDeposit'])
-            ->name('settings.appointment.update');
-        Route::put('/settings/location-autocomplete', [SettingsController::class, 'updateLocationAutocomplete'])
-            ->name('settings.location-autocomplete.update');
+        Route::middleware('admin.segment:meeting_requests,view')->group(function () {
+            Route::get('/meeting-requests', [MeetingRequestController::class, 'index'])->name('meeting-requests.index');
+            Route::get('/meeting-requests/{meetingRequest}', [MeetingRequestController::class, 'show'])->name('meeting-requests.show');
+        });
+
+        Route::middleware('admin.segment:meeting_requests,manage')->group(function () {
+            Route::post('/meeting-requests/{meetingRequest}/notify', [MeetingRequestController::class, 'notifyCandidate'])->name('meeting-requests.notify');
+            Route::patch('/meeting-requests/{meetingRequest}/schedule', [MeetingRequestController::class, 'schedule'])->name('meeting-requests.schedule');
+            Route::patch('/meeting-requests/{meetingRequest}/decline', [MeetingRequestController::class, 'decline'])->name('meeting-requests.decline');
+            Route::patch('/meeting-requests/{meetingRequest}/reopen', [MeetingRequestController::class, 'reopen'])->name('meeting-requests.reopen');
+        });
+
+        Route::middleware('admin.segment:pages,view')->group(function () {
+            Route::get('/pages', [PageController::class, 'index'])->name('pages.index');
+            Route::get('/pages/create', [PageController::class, 'create'])->name('pages.create');
+            Route::get('/pages/{page}/edit', [PageController::class, 'edit'])->name('pages.edit');
+        });
+
+        Route::middleware('admin.segment:pages,manage')->group(function () {
+            Route::post('/pages', [PageController::class, 'store'])->name('pages.store');
+            Route::put('/pages/{page}', [PageController::class, 'update'])->name('pages.update');
+            Route::delete('/pages/{page}', [PageController::class, 'destroy'])->name('pages.destroy');
+        });
+
+        Route::middleware('admin.segment:google_login,view')->group(function () {
+            Route::get('/services/google-login', [GoogleLoginController::class, 'edit'])->name('services.google-login.edit');
+        });
+
+        Route::middleware('admin.segment:google_login,manage')->group(function () {
+            Route::put('/services/google-login', [GoogleLoginController::class, 'update'])->name('services.google-login.update');
+        });
+
+        Route::middleware('admin.segment:settings,view')->group(function () {
+            Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+        });
+
+        Route::middleware('admin.segment:settings,manage')->group(function () {
+            Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+            Route::put('/settings/free-preview', [SettingsController::class, 'updateFreePreview'])
+                ->name('settings.free-preview.update');
+            Route::put('/settings/applicant-free-preview', [SettingsController::class, 'updateApplicantFreePreview'])
+                ->name('settings.applicant-free-preview.update');
+            Route::put('/settings/appointment-deposit', [SettingsController::class, 'updateAppointmentDeposit'])
+                ->name('settings.appointment.update');
+            Route::put('/settings/location-autocomplete', [SettingsController::class, 'updateLocationAutocomplete'])
+                ->name('settings.location-autocomplete.update');
+        });
+
+        Route::middleware('admin.segment:role_management,view')->group(function () {
+            Route::get('/role-management', [RoleManagementController::class, 'index'])->name('role-management.index');
+            Route::get('/role-management/roles', [RoleManagementController::class, 'indexRoles'])->name('role-management.roles.index');
+            Route::get('/role-management/staff', [RoleManagementController::class, 'indexStaff'])->name('role-management.staff.index');
+        });
+
+        Route::middleware('admin.segment:role_management,manage')->group(function () {
+            Route::post('/role-management/roles', [RoleManagementController::class, 'storeRole'])->name('role-management.roles.store');
+            Route::put('/role-management/roles/{adminRole}', [RoleManagementController::class, 'updateRole'])->name('role-management.roles.update');
+            Route::delete('/role-management/roles/{adminRole}', [RoleManagementController::class, 'destroyRole'])->name('role-management.roles.destroy');
+
+            Route::post('/role-management/staff', [RoleManagementController::class, 'storeStaffUser'])->name('role-management.staff.store');
+            Route::patch('/role-management/staff/{user}/role', [RoleManagementController::class, 'updateStaffRole'])->name('role-management.staff.role');
+            Route::patch('/role-management/staff/{user}/suspend', [RoleManagementController::class, 'suspendStaffUser'])->name('role-management.staff.suspend');
+            Route::patch('/role-management/staff/{user}/restore', [RoleManagementController::class, 'restoreStaffUser'])->name('role-management.staff.restore');
+        });
     });

@@ -7,13 +7,15 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'email_verified_at', 'password', 'role', 'is_host', 'host_verified_at', 'role_confirmed_at', 'suspended_at', 'suspension_reason'])]
+#[Fillable(['name', 'email', 'email_verified_at', 'password', 'role', 'staff_role_id', 'is_host', 'host_verified_at', 'role_confirmed_at', 'suspended_at', 'suspension_reason'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -76,6 +78,58 @@ class User extends Authenticatable implements MustVerifyEmail
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
+    }
+
+    public function staffRole(): BelongsTo
+    {
+        return $this->belongsTo(AdminRole::class, 'staff_role_id');
+    }
+
+    /**
+     * Super administrators are admin accounts without a restricted staff
+     * role; they can access every admin segment at manage level.
+     */
+    public function isSuperAdmin(): bool
+    {
+        // Read the raw attributes array so factory-built instances that
+        // never set staff_role_id (strict attribute mode) do not throw.
+        return $this->isAdmin() && ($this->attributes['staff_role_id'] ?? null) === null;
+    }
+
+    public function canAccessAdminSegment(string $segment, string $requiredLevel = 'view'): bool
+    {
+        if (! $this->isAdmin()) {
+            return false;
+        }
+
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        $role = $this->relationLoaded('staffRole') ? $this->staffRole : $this->staffRole()->first();
+
+        return $role !== null && $role->allows($segment, $requiredLevel);
+    }
+
+    /**
+     * Scope to admin accounts (super or restricted) whose staff role
+     * grants at least view access to the given segment.
+     */
+    public function scopeAdminsWithSegment(Builder $query, string $segment): Builder
+    {
+        return $query
+            ->where('role', UserRole::Admin)
+            ->where(function (Builder $query) use ($segment): void {
+                $query
+                    ->whereNull('staff_role_id')
+                    ->orWhereHas('staffRole', function (Builder $query) use ($segment): void {
+                        $query->where(function (Builder $query) use ($segment): void {
+                            $query
+                                ->whereJsonContains('segments->'.$segment, 'view')
+                                ->orWhereJsonContains('segments->'.$segment, 'manage');
+                        });
+                    });
+            });
     }
 
     public function hasGoogleAccount(): bool

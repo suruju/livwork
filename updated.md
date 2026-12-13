@@ -3,8 +3,8 @@
 Living status file for agents and developers. Read this first to understand what is already built, verified, and still pending.
 
 - **Last updated:** 2026-12-13
-- **Current status:** Phases 1-7 done, plus an admin Refunds section (Pending denied refunds / Refunded) mirroring Billing, employer scheduling emails carrying the candidate's email and WhatsApp number, host listing area/dimensions and Google Maps link fields, applicant free previews with shortlist/schedule parity, an orange shortlisted shortcut on the vacancies listing, full meeting-lifecycle notifications, account settings password change for all password accounts, plus registration, job-seeker profile fixes, employer candidate access, title/salary matching, admin user management, city autocomplete, the light emerald visual redesign, admin billing with collected-funds reporting and payment voiding, configurable free candidate previews with paid applicant records, tinted homepage and billing cards, employer candidate shortlisting with hidden job-seeker/applicant contact details, vacancy-level meeting requests handled by admins with per-candidate notifications, a jobseeker Pending appointments page with sandbox deposit payments (PayPal/Fonepay, demo approval when keys are absent), admin-configured deposit/refundable amounts, billing segments with admin-triggered refunds, an employer Scheduled tab with interview-status dropdowns, combined collected-vs-refunded line charts, the LivWork rebrand with login/security hardening, Google social login with admin Services settings and post-signup category onboarding, and mandatory email verification with disposable-email blocking for password registrations, appointment reminders at 2 days / 1 day / 2 hours before to admins, job seekers, and employers, employer-dashboard meeting badges, employer rescheduling of appointments with admin/job-seeker notifications, and a listing UI/UX redesign across employer and admin pages (icon cards; purple Meeting scheduled / amber Schedule requested badges; red Cancel meeting and orange View candidates actions), a SEEK-style guest-only public footer with Job Seeker / Employers / Shared Residence / About Us / Contact columns backed by new public About and Contact pages (working throttled contact form) and role-preselected registration links, an admin CMS backend for public pages (Pages CRUD with a TinyMCE rich-text editor, auto/manual slug, draft/published status, meta description, and HTMLPurifier-sanitized content served at `/pages/{slug}`), and jobseeker appointment rejection from Pending appointments (Reject icon action with optional reason, employer/admin notifications, Rejected state guarding schedule/payment), and a global header notification bell (unread count badge; dropdown of the latest 10 unread notifications with mark-as-read deep links per role, plus mark-all-read), and header profile photos for job seekers and shared residences (uploaded photo beside the header name in place of the initial letter, initial-letter fallback; shared residences gained profile-photo upload mirroring job seekers), explicit bcrypt pinning in `config/hashing.php`, a safe-scope HTML/Blade cleanup (single `<h1>` on auth pages, `aria-current` nav state, hint/error `aria-describedby` wiring, merged student/host photo partials, decorative gallery alts), and overload protection (friendly branded 429/503 wait pages with `Retry-After` countdown and a single auto-retry, admission-control middleware shedding excess concurrent requests with 503, a per-email login limiter, queued mail-bearing notifications and hardened match-refresh jobs, composite indexes for the notification bell and reminder scan, SQL-aggregated admin dashboard charts, and a static `public/503.html` Apache fallback); next phase to be confirmed (automatic refund triggers, Facebook login, and 2FA pending).
-- **Latest verification:** 425 tests passed, 2074 assertions; production build and Blade view cache passed.
+- **Current status:** Phases 1-7 done, plus an admin Refunds section (Pending denied refunds / Refunded) mirroring Billing, employer scheduling emails carrying the candidate's email and WhatsApp number, host listing area/dimensions and Google Maps link fields, applicant free previews with shortlist/schedule parity, an orange shortlisted shortcut on the vacancies listing, full meeting-lifecycle notifications, account settings password change for all password accounts, custom staff roles with segment-based admin access, plus registration, job-seeker profile fixes, employer candidate access, title/salary matching, admin user management, city autocomplete, the light emerald visual redesign, admin billing with collected-funds reporting and payment voiding, configurable free candidate previews with paid applicant records, tinted homepage and billing cards, employer candidate shortlisting with hidden job-seeker/applicant contact details, vacancy-level meeting requests handled by admins with per-candidate notifications, a jobseeker Pending appointments page with sandbox deposit payments (PayPal/Fonepay, demo approval when keys are absent), admin-configured deposit/refundable amounts, billing segments with admin-triggered refunds, an employer Scheduled tab with interview-status dropdowns, combined collected-vs-refunded line charts, the LivWork rebrand with login/security hardening, Google social login with admin Services settings and post-signup category onboarding, and mandatory email verification with disposable-email blocking for password registrations, appointment reminders at 2 days / 1 day / 2 hours before to admins, job seekers, and employers, employer-dashboard meeting badges, employer rescheduling of appointments with admin/job-seeker notifications, and a listing UI/UX redesign across employer and admin pages (icon cards; purple Meeting scheduled / amber Schedule requested badges; red Cancel meeting and orange View candidates actions), a SEEK-style guest-only public footer with Job Seeker / Employers / Shared Residence / About Us / Contact columns backed by new public About and Contact pages (working throttled contact form) and role-preselected registration links, an admin CMS backend for public pages (Pages CRUD with a TinyMCE rich-text editor, auto/manual slug, draft/published status, meta description, and HTMLPurifier-sanitized content served at `/pages/{slug}`), and jobseeker appointment rejection from Pending appointments (Reject icon action with optional reason, employer/admin notifications, Rejected state guarding schedule/payment), and a global header notification bell (unread count badge; dropdown of the latest 10 unread notifications with mark-as-read deep links per role, plus mark-all-read), and header profile photos for job seekers and shared residences (uploaded photo beside the header name in place of the initial letter, initial-letter fallback; shared residences gained profile-photo upload mirroring job seekers), explicit bcrypt pinning in `config/hashing.php`, a safe-scope HTML/Blade cleanup (single `<h1>` on auth pages, `aria-current` nav state, hint/error `aria-describedby` wiring, merged student/host photo partials, decorative gallery alts), and overload protection (friendly branded 429/503 wait pages with `Retry-After` countdown and a single auto-retry, admission-control middleware shedding excess concurrent requests with 503, a per-email login limiter, queued mail-bearing notifications and hardened match-refresh jobs, composite indexes for the notification bell and reminder scan, SQL-aggregated admin dashboard charts, and a static `public/503.html` Apache fallback); next phase to be confirmed (automatic refund triggers, Facebook login, and 2FA pending).
+- **Latest verification:** 434 tests passed, 2140 assertions; production build and Blade view cache passed.
 - **Detailed history:** See [PROGRESS.md](PROGRESS.md).
 
 ## Phase Status
@@ -47,6 +47,7 @@ Living status file for agents and developers. Read this first to understand what
 | Post | Vacancies listing orange Shortlisted shortcut; duplicate right-hand buttons removed | Done |
 | Post | Meeting-lifecycle notifications to related parties on every update | Done |
 | Post | Account settings page with password change for all password accounts | Done |
+| Post | Custom staff roles with segment-based (view/manage) admin access | Done |
 
 ## What Is Done
 
@@ -134,6 +135,14 @@ Living status file for agents and developers. Read this first to understand what
 - **Pages CMS** at `/admin/pages` (sidebar "Pages"): admins create/edit/delete public pages with title, slug (auto-generated from the title when blank; unique with reserved slugs blocked), rich-text content in a TinyMCE editor (lazy-loaded only on the admin form; the textarea remains the fallback), optional meta description, and Draft/Published status. Content is sanitized with HTMLPurifier on save and again on public output; published pages are served at `/pages/{slug}` (`pages.show`), drafts and unknown slugs return 404. Static `/about` and the `/contact` form are unchanged.
 - Admin settings can update the jobseeker appointment deposit and refundable amount (defaults USD 100 / USD 65); new payments snapshot the configured amounts.
 - Billing has **Vacancy Payment** and **Job Seeker Payment** submenu entries under Billing in the admin sidebar (`/admin/billing?segment=...`). The jobseeker segment lists appointment deposits with candidate, vacancy, employer, scheduled/paid dates, gateway reference, payment status, and the employer's interview outcome (Pending/Hired/Denied badge), plus a Refund action (refundable portion, PayPal capture refund in sandbox) that only appears while the payment is paid and not hired — hired and already-refunded rows show no Refund button. Both segments have monthly line charts, and the admin dashboard overview shows one combined chart: total collected (vacancy + jobseeker payments) vs jobseeker refunds over the last 12 months. The jobseeker segment's payments list is status-tinted cards (violet Paid/refundable, emerald Hired/Deposit kept, sky Partially refunded, amber Payment pending, muted Cancelled) with a candidate initials avatar, payment + interview badges, briefcase vacancy / building employer / map-pin location / envelope email meta, a prominent Deposit amount with its refundable portion, a divider meta row (Appointment, Paid, Gateway, Reference), and a footer row with the refunded date (when applicable) and the Refund action; its filter button carries a funnel icon. No routes, forms, or labels changed.
+
+## Latest Update: Custom Staff Roles with Segment-Based Admin Access
+
+- New **Role Management** section in the admin console (sidebar group with **Role Manage** and **Staff Manage** sub-menus, dashboard tool links to Role Manage) for admins: create/edit/delete staff roles on the Role Manage page, create staff users (admin-set initial password, verified immediately), reassign roles, and suspend/restore staff on the Staff Manage page. The legacy `/admin/role-management` URL redirects to Role Manage. Employer/jobseeker/shared-residence accounts and self-registration are untouched.
+- Model: staff keep `users.role = 'admin'` and gain a nullable `staff_role_id` (`admin_roles`: name/slug/description/`segments` JSON). **Admins with no staff role are super admins with full access.** Segments mirror the sidebar — Overview, Users, Billing, Refunds, Meeting requests, Pages, Google Login, Settings, Role Management — each granted **none/view/manage** (View = read pages, Manage = mutations). Roles must grant at least one segment and cannot be deleted while assigned.
+- Enforcement is server-side: `EnsureAdminSegmentAccess` middleware (`admin.segment:<segment>,<level>`) regroups every admin route by segment/level (403 below the required level, so view-only staff cannot void/refund/suspend/save). The sidebar hides inaccessible sections, the dashboard hides widgets for inaccessible segments, and staff without Overview are redirected to their first permitted segment. Guards: role managers cannot grant full access (only super admins can) or change their own role/suspend themselves.
+- Admin bell/email notifications for the meeting lifecycle (submitted, scheduled, interview status, rejection, reschedule, reminders) now go only to admins whose role includes the Meeting requests segment (plus super admins) via the `adminsWithSegment` scope.
+- Tests: `AdminRoleManagementTest` (8 passed, 51 assertions) covers role/staff creation, view-vs-manage enforcement, dashboard redirect + sidebar hiding, full-access and self-change guards, delete-in-use, staff lifecycle, empty-role validation, and segment-filtered meeting notifications. Full suite 433 passed, 2125 assertions; Pint, production build, and Blade view cache passed. Migrations applied locally.
 
 ## Latest Update: Account Settings Password Change for All Categories
 
@@ -470,6 +479,7 @@ Phase 7 added student housing inquiries and host review workflows.
 | Focused applicant free preview tests | 4 passed, 49 assertions |
 | Focused meeting notification tests | 7 passed, 38 assertions |
 | Focused account settings tests | 5 passed, 68 assertions |
+| Focused admin role management tests | 9 passed, 66 assertions |
 | Focused header profile photo tests | 6 passed, 30 assertions |
 | Focused bcrypt password hashing tests | 4 passed, 23 assertions |
 | Focused overload handling tests | 9 passed, 50 assertions |
@@ -492,7 +502,7 @@ Phase 7 added student housing inquiries and host review workflows.
 | Focused admin user-management tests | 11 passed, 76 assertions |
 | Focused authentication/role/admin pricing tests | 25 passed, 76 assertions |
 | Focused public job board tests | 8 passed, 25 assertions |
-| Full PHPUnit suite | 425 passed, 2074 assertions |
+| Full PHPUnit suite | 434 passed, 2140 assertions |
 | Pint | Passed |
 | Blade view cache | Passed |
 | Production frontend build | Passed |
@@ -632,6 +642,26 @@ php artisan test --compact
 npm run build
 php artisan view:clear
 php artisan view:cache
+php artisan make:enum AdminSegment --no-interaction
+php artisan make:model AdminRole --migration --factory --no-interaction
+php artisan make:migration add_staff_role_id_to_users_table --table=users --no-interaction
+php artisan make:middleware EnsureAdminSegmentAccess --no-interaction
+php artisan make:controller Admin/RoleManagementController --no-interaction
+php artisan make:request Admin/SaveAdminRoleRequest --no-interaction
+php artisan make:request Admin/CreateStaffUserRequest --no-interaction
+php artisan make:test AdminRoleManagementTest --phpunit --no-interaction
+php artisan migrate --no-interaction
+vendor/bin/pint --dirty --format agent
+php artisan test --compact tests/Feature/AdminRoleManagementTest.php
+php artisan test --compact
+npm run build
+php artisan view:clear
+php artisan view:cache
+php artisan test --compact tests/Feature/AdminRoleManagementTest.php
+php artisan test --compact
+npm run build
+php artisan view:clear
+php artisan view:cache
 ```
 
 ## Not Yet Built / Deferred
@@ -672,6 +702,8 @@ php artisan view:cache
 | Notification bell actions | `POST /notifications/{notification}/read`, `POST /notifications/read-all` |
 | Social category onboarding | `/onboarding/role` |
 | Account settings (password change) | `/account/settings` |
+| Admin Role Management | `/admin/role-management/roles` |
+| Admin Staff Management | `/admin/role-management/staff` |
 | Student housing inquiries | `/student/housing-inquiries` |
 | Employer dashboard | `/employer` |
 | Employer vacancies | `/employer/vacancies` |

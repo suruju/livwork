@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Student;
 
 use App\Actions\Student\CreateAppointmentPayment;
 use App\Enums\AppointmentPaymentStatus;
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\AppointmentPayment;
 use App\Models\MeetingRequest;
@@ -219,7 +218,7 @@ class AppointmentController extends Controller
         $meetingRequest->loadMissing(['vacancy', 'company.user']);
 
         $recipients = collect([$meetingRequest->company?->user])
-            ->merge(User::query()->where('role', UserRole::Admin)->get())
+            ->merge(User::query()->adminsWithSegment('meeting_requests')->get())
             ->filter()
             ->unique('id')
             ->values();
@@ -349,7 +348,7 @@ class AppointmentController extends Controller
         $payment->loadMissing(['company.user']);
 
         $recipients = collect([$payment->company?->user])
-            ->merge(User::query()->where('role', UserRole::Admin)->get())
+            ->merge(User::query()->adminsWithSegment('meeting_requests')->get())
             ->filter()
             ->unique('id')
             ->values();

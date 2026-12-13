@@ -10,6 +10,7 @@
                 <p class="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">{{ __('Admin console') }}</p>
 
                 <nav class="mt-4 space-y-1" aria-label="{{ __('Admin navigation') }}">
+                    @if (auth()->user()?->canAccessAdminSegment('overview'))
                     <a href="{{ route('admin.dashboard') }}" @class([
                         'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
                         'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.dashboard'),
@@ -20,7 +21,9 @@
                         </svg>
                         {{ __('Overview') }}
                     </a>
+                    @endif
 
+                    @if (auth()->user()?->canAccessAdminSegment('users'))
                     <a href="{{ route('admin.users.index') }}" @class([
                         'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
                         'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.users.*'),
@@ -31,7 +34,9 @@
                         </svg>
                         {{ __('Users') }}
                     </a>
+                    @endif
 
+                    @if (auth()->user()?->canAccessAdminSegment('billing'))
                     <div>
                         <div @class([
                             'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -63,7 +68,9 @@
                             </a>
                         </div>
                     </div>
+                    @endif
 
+                    @if (auth()->user()?->canAccessAdminSegment('refunds'))
                     <div>
                         <div @class([
                             'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -94,7 +101,9 @@
                             </a>
                         </div>
                     </div>
+                    @endif
 
+                    @if (auth()->user()?->canAccessAdminSegment('meeting_requests'))
                     <a href="{{ route('admin.meeting-requests.index') }}" @class([
                         'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
                         'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.meeting-requests.*'),
@@ -105,7 +114,9 @@
                         </svg>
                         {{ __('Meeting requests') }}
                     </a>
+                    @endif
 
+                    @if (auth()->user()?->canAccessAdminSegment('pages'))
                     <a href="{{ route('admin.pages.index') }}" @class([
                         'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
                         'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.pages.*'),
@@ -117,7 +128,9 @@
                         </svg>
                         {{ __('Pages') }}
                     </a>
+                    @endif
 
+                    @if (auth()->user()?->canAccessAdminSegment('google_login'))
                     <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">{{ __('Services') }}</p>
 
                     <a href="{{ route('admin.services.google-login.edit') }}" @class([
@@ -130,7 +143,9 @@
                         </svg>
                         {{ __('Google Login') }}
                     </a>
+                    @endif
 
+                    @if (auth()->user()?->canAccessAdminSegment('settings'))
                     <a href="{{ route('admin.settings.edit') }}" @class([
                         'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
                         'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.settings.*'),
@@ -142,6 +157,40 @@
                         </svg>
                         {{ __('Settings') }}
                     </a>
+                    @endif
+
+                    @if (auth()->user()?->canAccessAdminSegment('role_management'))
+                    <div>
+                        <div @class([
+                            'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                            'text-ink' => request()->routeIs('admin.role-management.*'),
+                            'text-ink-muted' => ! request()->routeIs('admin.role-management.*'),
+                        ])>
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                <path d="M10 2.5 16 4.8v5.2c0 3.6-2.5 6.2-6 7.5-3.5-1.3-6-3.9-6-7.5V4.8L10 2.5ZM13 8l-4 4-2-2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            {{ __('Role Management') }}
+                        </div>
+
+                        <div class="mt-1 space-y-1 pl-9">
+                            <a href="{{ route('admin.role-management.roles.index') }}" @class([
+                                'block rounded-lg px-3 py-1.5 text-sm transition',
+                                'bg-brand-50 font-medium text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.role-management.roles.*'),
+                                'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.role-management.roles.*'),
+                            ]) @if (request()->routeIs('admin.role-management.roles.*')) aria-current="page" @endif>
+                                {{ __('Role Manage') }}
+                            </a>
+
+                            <a href="{{ route('admin.role-management.staff.index') }}" @class([
+                                'block rounded-lg px-3 py-1.5 text-sm transition',
+                                'bg-violet-50 font-medium text-violet-800 ring-1 ring-inset ring-violet-100' => request()->routeIs('admin.role-management.staff.*'),
+                                'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.role-management.staff.*'),
+                            ]) @if (request()->routeIs('admin.role-management.staff.*')) aria-current="page" @endif>
+                                {{ __('Staff Manage') }}
+                            </a>
+                        </div>
+                    </div>
+                    @endif
                 </nav>
 
                 <div class="mt-6 space-y-3 border-t border-line pt-4">

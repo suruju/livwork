@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Enums\AppointmentPaymentStatus;
-use App\Enums\UserRole;
 use App\Models\AppointmentPayment;
 use App\Models\User;
 use App\Notifications\AppointmentReminderNotification;
@@ -21,7 +20,7 @@ class SendAppointmentRemindersCommand extends Command
     {
         $now = now();
         $admins = User::query()
-            ->where('role', UserRole::Admin)
+            ->adminsWithSegment('meeting_requests')
             ->get();
 
         $sent = 0;

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AdmissionControl;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureAdminSegmentAccess;
 use App\Http\Middleware\EnsureEmailVerified;
 use App\Http\Middleware\EnsureRoleConfirmed;
 use App\Http\Middleware\EnsureUserHasRole;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'host' => EnsureUserIsVerifiedHost::class,
+            'admin.segment' => EnsureAdminSegmentAccess::class,
         ]);
 
         $middleware->web(
