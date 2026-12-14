@@ -1586,7 +1586,64 @@ Admins can now define custom staff roles under the new **Role Management** secti
 - Staff keep `role=admin` plus a nullable `staff_role_id` (`admin_roles` with per-segment `segments` JSON). No staff role = super admin with full access, so existing admins/tests are unaffected. Employer/jobseeker/shared-residence flows are untouched.
 - Segments mirror the sidebar (Overview, Users, Billing, Refunds, Meeting requests, Pages, Google Login, Settings, Role Management), each **none/view/manage**. Enforcement is server-side via `EnsureAdminSegmentAccess` middleware regrouping every admin route; the sidebar and dashboard hide inaccessible sections/widgets, and staff without Overview land on their first permitted segment. Role managers can't grant full access or change their own role; roles in use can't be deleted.
 - Meeting-lifecycle admin notifications are segment-filtered (`adminsWithSegment` scope) so restricted staff only receive bell/email for Meeting requests segment access.
+<<<<<<< HEAD
 - The section is split into two sub-menus for clarity: **Role Manage** (`/admin/role-management/roles`, role CRUD + segment levels; Create role card first, Staff roles below) and **Staff Manage** (`/admin/role-management/staff`, staff creation/assignment/suspension); the old `/admin/role-management` URL redirects to Role Manage. Related fix: the TinyMCE content textarea dropped its native `required` attribute (hidden controls can silently block submission); content remains required server-side.
 - Verification: `AdminRoleManagementTest` 9 passed, 65 assertions; full suite 434 passed, 2139 assertions; Pint, production build, and Blade view cache passed. Migrations applied locally.
+=======
+- The section is split into two sub-menus for clarity: **Role Manage** (`/admin/role-management/roles`, role CRUD + segment levels; Create role card first, Staff roles below) and **Staff Manage** (`/admin/role-management/staff`, staff creation/assignment/suspension); the old `/admin/role-management` URL redirects to Role Manage.
+- Verification: `AdminRoleManagementTest` 9 passed, 66 assertions; full suite 434 passed, 2140 assertions; Pint, production build, and Blade view cache passed. Migrations applied locally.
+
+## Post-Phase Update: Accommodation Reserve Deposit Settings
+
+Admin → Settings gained an **Accommodation reserve deposit** card mirroring the Jobseeker appointment deposit: total reserve amount + refundable amount (defaults USD 100/65), persisted as platform settings via `AccommodationReservePricing` (new `livwork.accommodation_reserve` config; `PUT /admin/settings/accommodation-reserve`, Settings segment manage-gated on save). No reservation charge flow consumes it yet — it configures the amounts for the future accommodation booking flow.
+- Verification: `AdminCandidatePricingTest` 11 passed, 48 assertions; full suite 436 passed, 2150 assertions; Pint, production build, and Blade view cache passed.
+
+## Post-Phase Update: Adaptive Housing Photo Gallery with Lightbox
+
+The public housing listing hero was redesigned from a fixed grid (which broke visually with exactly 2 photos) into an adaptive mosaic by photo count: 1 full-width hero, 2 equal halves, 3 as cover + two stacked, 4 as cover + two stacked + a wide last thumb spanning both right columns, 5+ as cover + 2×2 grid with a “+N more photos” overlay beyond 5, plus a photo-count chip and an Alpine lightbox (prev/next, counter, Esc/backdrop close) covering all photos.
+- Verification: `PublicPropertyBoardTest` 10 passed, 37 assertions; full suite 439 passed, 2165 assertions; Pint, production build, and Blade view cache passed.
+
+## Post-Phase Update: Housing Inquiry Notifications and Dashboard Card Link
+
+- New `HousingInquiryReceivedNotification` (database + queued mail) to the host on a jobseeker's first inquiry submission for their property (duplicates silent), deep-linked from the header bell to the inquiry page.
+- `HousingInquiryStatusUpdatedNotification` covers the other lifecycle updates: host status/response changes notify the jobseeker (change-only), student withdrawals notify the host.
+- Host dashboard **Open inquiries** stat card now links to the received-inquiries page (it previously had no href).
+- Verification: inquiry notification assertions across `StudentHousingInquiryTest`/`HostHousingInquiryTest`; full suite 443 passed, 2180 assertions; Pint, production build, and Blade view cache passed.
+
+## Post-Phase Update: Admin Notification When Shortlisting After a Scheduled Meeting
+
+- Bug: shortlisting a jobseeker dispatched no notification, so the admin header bell stayed empty (admins were only notified by the later vacancy meeting request, `MeetingRequestSubmittedNotification`).
+- New `CandidateShortlistedNotification`: database channel only, intentionally **not** `ShouldQueue` (mirrors `MeetingAppointmentRequestedNotification`) so the bell entry is immediate and worker-independent. Payload: message (`:company shortlisted :candidate for :role.`), `meeting_request_id`, `vacancy_id`, `student_profile_id`, `company_id`; the existing admin presenter arm deep-links to the appointment page.
+- Dispatch moved into the shared `ToggleCandidateShortlist` action so both shortlist entry points (qualified candidate `CandidateController::toggleShortlist`, applicant `ApplicationController::toggleShortlist`) notify: only on **add** and only when the vacancy already has a **Scheduled** `MeetingRequest`; recipients `User::adminsWithSegment('meeting_requests')`. No request / Pending / Declined / removal → silent. The `applications.status` shortlisted dropdown path is unchanged.
+- Tests: `MeetingNotificationsTest` 7 → 12 tests (69 assertions) covering add-after-scheduled (payload, not-queued, employer/jobseeker not notified, removal silent), no/Pending/Declined silence, real-send admin-bell visibility, applicant parity, and segment filtering. Candidate-path tests fake the queue because `VacancyObserver::saved` otherwise re-runs match refresh synchronously and recomputes the manually seeded match away (404 in `toggleShortlist`).
+- Verification: full suite 448 passed, 2211 assertions; Pint passed; no frontend/build change (no Blade/CSS/JS touched), no migration.
+- Commands: `php artisan make:notification CandidateShortlistedNotification --no-interaction`; `vendor/bin/pint app/Notifications/CandidateShortlistedNotification.php app/Actions/Employer/ToggleCandidateShortlist.php tests/Feature/MeetingNotificationsTest.php --format agent`; `php artisan test --compact tests/Feature/MeetingNotificationsTest.php` (12 passed); focused employer/admin suites (89 passed); `php artisan test --compact` (448 passed).
+
+## Post-Phase Update: Queued Email When the Admin Notifies a Candidate (Bell First)
+
+- The appointment-page Notify button (`MeetingRequestController::notifyCandidate`) sent only the synchronous database bell notification to the jobseeker; no email was sent. It now sends both in priority order: (1) `MeetingAppointmentRequestedNotification` unchanged — database-only, not queued, so the row exists immediately for the bell count, duplicate guard, and Pending appointments page; (2) new `MeetingAppointmentRequestedMailNotification` — queued, mail-only, subject "Appointment request", action to `/student/appointments`. The duplicate guard returns before both sends, so each fires once per candidate. Locally the mail waits for `queue:work` and lands in `storage/logs/laravel.log`; production SMTP remains deferred.
+- Tests: `MeetingNotificationsTest` 12 → 15 (87 assertions): both channels incl. mail subject/action/`via` and queued assertions, duplicate-once via real sends (the guard reads the DB row, unlike `Notification::fake()`), immediate bell row + `SendQueuedNotifications` push; `OverloadHandlingTest` asserts the mail companion is queued while the bell notification stays synchronous.
+- Verification: full suite 451 passed, 2230 assertions; Pint passed; no migration or frontend change. Commands: `php artisan make:notification MeetingAppointmentRequestedMailNotification --no-interaction`; Pint on the four changed PHP files; focused suites (60 passed); `php artisan test --compact` (451 passed).
+
+## Post-Phase Update: Pay-and-Schedule Bell + Email to Employer and Admins (Bell First)
+
+- Bug: paying + scheduling sent no visible notification to employer/admins and no email. `AppointmentScheduledNotification` was a single queued `database + mail` notification; locally (`database` queue, no worker) its jobs never ran — 4 stuck in the dev `jobs` table — while phpunit's sync queue masked the failure in tests.
+- Fix (same split as the appointment-request notifications): `AppointmentScheduledNotification` is now synchronous database-only for new sends (instant bell for the employer company user + `adminsWithSegment('meeting_requests')` from `AppointmentController::markPaid()`, covering demo/PayPal/Fonepay), and new queued mail-only `AppointmentScheduledMailNotification` carries the former `toMail()` (candidate email/WhatsApp lines; action URL per recipient: employer Scheduled tab, admin appointment page). Bell sends first, mail second. `toMail()` stays on the database class so already-queued legacy jobs (captured database+mail channels) flush correctly on the next `queue:work`.
+- Tests: `StudentAppointmentTest` (13 passed, 71 assertions) split across both classes; `MeetingNotificationsTest` (16 passed, 100 assertions) gains mail assertions for employer + admin and a real-send test proving immediate bell rows for both recipients with only mail queued; `OverloadHandlingTest` (9 passed, 53 assertions) flips the queued guard to the mail companion.
+- Verification: full suite 452 passed, 2248 assertions; Pint passed; no migration or frontend change. Commands: `php artisan make:notification AppointmentScheduledMailNotification --no-interaction`; Pint on the six changed PHP files; focused suites (50 passed); `php artisan test --compact` (452 passed).
+
+## Post-Phase Update: Paid Candidates Locked Onto the Shortlist
+
+- Employers could previously remove a candidate from the shortlist even after the candidate paid the interview deposit. Removal is now locked once a completed payment exists (`Paid` / `Forfeited` / `RefundedPartial` — the Scheduled-tab set; pending/cancelled checkouts do not lock), via `JobMatch::hasCompletedAppointmentPayment()`.
+- UI: both Shortlist cards (candidate profile and applicant profile) replace the red remove button with an info note when locked (`shortlistRemovalLocked` passed by `CandidateController::show` / `ApplicationController::show`). Server-side, the shared `ToggleCandidateShortlist` action aborts 403 on a removal attempt for a paid shortlisted candidate, so hiding the button is not the only defence. Add/remove-unpaid behaviour (incl. the add-after-scheduled-meeting admin bell notification) unchanged.
+- Tests: `EmployerCandidateTest` (37 passed, 173 assertions) and `ApplicantFreePreviewTest` (5 passed, 56 assertions) each gain a paid-candidate/applicant case covering the hidden button, the explanatory note, the 403 endpoint, and unchanged `shortlisted_at`.
+- Verification: full suite 454 passed, 2260 assertions; Pint, production build, and Blade view cache passed. Commands: Pint on the six changed PHP files; focused suites (42 passed); `npm run build`; `php artisan view:clear`/`view:cache`; `php artisan test --compact` (454 passed).
+
+## Post-Phase Update: Color-Coded Icon Actions on Host Properties
+
+- `/host/properties` row actions (previously text `x-button`s) are now icon-only tinted square buttons following the admin meeting-requests pattern (tinted border/bg/text, hover shift, matching focus ring, `title` + `aria-label`): View = sky eye (listed only), Edit = violet pencil, Publish = emerald up-arrow-in-circle, Close = amber x-in-circle (same status-dependent slot), Delete = rose trash with the existing confirm dialog. Routes, HTTP methods, CSRF, and conditional rendering unchanged — markup/styling only.
+- Tests: `HostPropertyTest` (19 passed, 108 assertions) gains an icon-actions test asserting all five `aria-label`s across published + draft listings.
+- Verification: full suite 455 passed, 2266 assertions; Pint, production build, and Blade view cache passed. Commands: Pint on the test file; `php artisan test --compact tests/Feature/HostPropertyTest.php` (19 passed); `npm run build`; `php artisan view:clear`/`view:cache`; `php artisan test --compact` (455 passed).
+>>>>>>> residence
 
 

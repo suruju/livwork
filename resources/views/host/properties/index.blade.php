@@ -87,31 +87,50 @@
                             <td class="px-4 py-4">
                                 <div class="flex flex-wrap items-center justify-end gap-2">
                                     @if ($property->isListed())
-                                        <x-button :href="route('housing.show', $property)" variant="ghost">{{ __('View') }}</x-button>
+                                        <a href="{{ route('housing.show', $property) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700 transition hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-panel" title="{{ __('View') }}" aria-label="{{ __('View') }}">
+                                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                                <path d="M3.5 10s1.7-4.5 6.5-4.5S16.5 10 16.5 10 14.8 14.5 10 14.5 3.5 10 3.5 10ZM10 7.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Z" stroke-linecap="round" stroke-linejoin="round" />
+                                            </svg>
+                                        </a>
                                     @endif
 
-                                    <x-button :href="route('host.properties.edit', $property)" variant="secondary">{{ __('Edit') }}</x-button>
+                                    <a href="{{ route('host.properties.edit', $property) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-700 transition hover:bg-violet-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-panel" title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 4.5 19.5 7.5 9 18l-4 1 1-4L16.5 4.5Zm-2 2 3 3" />
+                                        </svg>
+                                    </a>
 
                                     @if ($property->status === \App\Enums\PropertyStatus::Published)
                                         <form method="POST" action="{{ route('host.properties.close', $property) }}">
                                             @csrf
                                             @method('PATCH')
-                                            <x-button type="submit" variant="ghost">{{ __('Close') }}</x-button>
+                                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 transition hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-panel" title="{{ __('Close') }}" aria-label="{{ __('Close') }}">
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <circle cx="12" cy="12" r="8.5" />
+                                                    <path stroke-linecap="round" d="m9.5 9.5 5 5m0-5-5 5" />
+                                                </svg>
+                                            </button>
                                         </form>
                                     @else
                                         <form method="POST" action="{{ route('host.properties.publish', $property) }}">
                                             @csrf
                                             @method('PATCH')
-                                            <x-button type="submit" variant="ghost">{{ __('Publish') }}</x-button>
+                                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-panel" title="{{ __('Publish') }}" aria-label="{{ __('Publish') }}">
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5v-9m0 0-3 3m3-3 3 3M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                                </svg>
+                                            </button>
                                         </form>
                                     @endif
 
                                     <form method="POST" action="{{ route('host.properties.destroy', $property) }}">
                                         @csrf
                                         @method('DELETE')
-                                        <x-button type="submit" variant="ghost" class="text-rose-600 hover:text-rose-700" onclick="return confirm('{{ __('Delete this property? This cannot be undone.') }}')">
-                                            {{ __('Delete') }}
-                                        </x-button>
+                                        <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-panel" title="{{ __('Delete') }}" aria-label="{{ __('Delete') }}" onclick="return confirm('{{ __('Delete this property? This cannot be undone.') }}')">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 7V5h4v2M6.5 7l1 13h9l1-13M10 11v5M14 11v5" />
+                                            </svg>
+                                        </button>
                                     </form>
                                 </div>
                             </td>

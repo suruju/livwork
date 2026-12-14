@@ -36,6 +36,22 @@ class HostPropertyTest extends TestCase
             ->assertSee('Amenities and house rules');
     }
 
+    public function test_host_listings_actions_are_icon_buttons_with_labels(): void
+    {
+        $host = $this->host();
+        $this->propertyFor($host, ['title' => 'Published room', 'status' => PropertyStatus::Published]);
+        $this->propertyFor($host, ['title' => 'Draft room', 'status' => PropertyStatus::Draft]);
+
+        $this->actingAs($host)
+            ->get(route('host.properties.index'))
+            ->assertOk()
+            ->assertSee('aria-label="'.__('View').'"', false)
+            ->assertSee('aria-label="'.__('Edit').'"', false)
+            ->assertSee('aria-label="'.__('Close').'"', false)
+            ->assertSee('aria-label="'.__('Publish').'"', false)
+            ->assertSee('aria-label="'.__('Delete').'"', false);
+    }
+
     public function test_verified_host_can_create_a_draft_property(): void
     {
         $host = $this->host();

@@ -8,6 +8,8 @@ use App\Notifications\AppointmentRejectedNotification;
 use App\Notifications\AppointmentReminderNotification;
 use App\Notifications\AppointmentRescheduledNotification;
 use App\Notifications\AppointmentScheduledNotification;
+use App\Notifications\HousingInquiryReceivedNotification;
+use App\Notifications\HousingInquiryStatusUpdatedNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use App\Notifications\MeetingRequestStatusNotification;
 use Illuminate\Notifications\DatabaseNotification;
@@ -28,13 +30,30 @@ class NotificationPresenter
         $vacancyId = $data['vacancy_id'] ?? null;
 
         return match ($user->role) {
-            UserRole::Student => route('student.appointments.index'),
+            UserRole::Student => $notification->type === HousingInquiryStatusUpdatedNotification::class && isset($data['housing_inquiry_id'])
+                ? route('student.housing-inquiries.show', $data['housing_inquiry_id'])
+                : route('student.appointments.index'),
             UserRole::Admin => $meetingRequestId
                 ? route('admin.meeting-requests.show', $meetingRequestId)
                 : route('admin.dashboard'),
             UserRole::Employer => $this->employerUrl($notification, $vacancyId),
-            UserRole::Host => route('host.dashboard'),
+            UserRole::Host => $this->hostUrl($notification, $data),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function hostUrl(DatabaseNotification $notification, array $data): string
+    {
+        if (
+            in_array($notification->type, [HousingInquiryReceivedNotification::class, HousingInquiryStatusUpdatedNotification::class], true)
+            && isset($data['housing_inquiry_id'])
+        ) {
+            return route('host.inquiries.show', $data['housing_inquiry_id']);
+        }
+
+        return route('host.dashboard');
     }
 
     private function employerUrl(DatabaseNotification $notification, mixed $vacancyId): string

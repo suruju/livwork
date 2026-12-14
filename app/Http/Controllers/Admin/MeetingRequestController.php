@@ -7,6 +7,7 @@ use App\Enums\MeetingRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AppointmentPayment;
 use App\Models\MeetingRequest;
+use App\Notifications\MeetingAppointmentRequestedMailNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use App\Notifications\MeetingRequestStatusNotification;
 use Illuminate\Database\Eloquent\Builder;
@@ -154,7 +155,11 @@ class MeetingRequestController extends Controller
             return back()->with('status', __(':name has already been notified.', ['name' => $user->name]));
         }
 
+        // Bell first: the synchronous database notification must exist at
+        // once (duplicate guard + Pending appointments depend on it). The
+        // queued mail notification is sent after and can never delay it.
         $user->notify(new MeetingAppointmentRequestedNotification($meetingRequest));
+        $user->notify(new MeetingAppointmentRequestedMailNotification($meetingRequest));
 
         $wasScheduled = $meetingRequest->isScheduled();
 

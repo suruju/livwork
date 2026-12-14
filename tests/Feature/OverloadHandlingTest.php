@@ -9,7 +9,9 @@ use App\Models\User;
 use App\Notifications\AppointmentRejectedNotification;
 use App\Notifications\AppointmentReminderNotification;
 use App\Notifications\AppointmentRescheduledNotification;
+use App\Notifications\AppointmentScheduledMailNotification;
 use App\Notifications\AppointmentScheduledNotification;
+use App\Notifications\MeetingAppointmentRequestedMailNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -118,11 +120,16 @@ class OverloadHandlingTest extends TestCase
 
         // The database-only appointment-request notification stays synchronous
         // on purpose: the appointment flow depends on its row existing at once.
+        // Its email companion is queued like every other mail notification.
         $this->assertNotInstanceOf(ShouldQueue::class, new MeetingAppointmentRequestedNotification($meetingRequest));
+        $this->assertInstanceOf(ShouldQueue::class, new MeetingAppointmentRequestedMailNotification($meetingRequest));
 
         $this->assertInstanceOf(ShouldQueue::class, new AppointmentReminderNotification($payment, AppointmentReminderStage::OneDay));
         $this->assertInstanceOf(ShouldQueue::class, new AppointmentRescheduledNotification($payment, now()->addDay()));
-        $this->assertInstanceOf(ShouldQueue::class, new AppointmentScheduledNotification($payment));
+        // Likewise the scheduled-appointment bell notification is synchronous;
+        // only its mail companion is queued.
+        $this->assertNotInstanceOf(ShouldQueue::class, new AppointmentScheduledNotification($payment));
+        $this->assertInstanceOf(ShouldQueue::class, new AppointmentScheduledMailNotification($payment));
         $this->assertInstanceOf(ShouldQueue::class, new AppointmentRejectedNotification($meetingRequest, $candidate, 'Cannot attend'));
 
         Queue::fake();

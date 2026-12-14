@@ -93,6 +93,8 @@ Route::middleware(['auth', 'role:admin'])
                 ->name('settings.applicant-free-preview.update');
             Route::put('/settings/appointment-deposit', [SettingsController::class, 'updateAppointmentDeposit'])
                 ->name('settings.appointment.update');
+            Route::put('/settings/accommodation-reserve', [SettingsController::class, 'updateAccommodationReserve'])
+                ->name('settings.accommodation-reserve.update');
             Route::put('/settings/location-autocomplete', [SettingsController::class, 'updateLocationAutocomplete'])
                 ->name('settings.location-autocomplete.update');
         });

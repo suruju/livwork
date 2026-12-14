@@ -6,11 +6,16 @@ use App\Enums\UserRole;
 use App\Models\AppointmentPayment;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class AppointmentScheduledNotification extends Notification implements ShouldQueue
+// Intentionally NOT queued and database-only for new sends: the employer/
+// admin header-bell entry must exist immediately when a jobseeker pays and
+// schedules, without depending on a queue worker. The email is sent by the
+// queued AppointmentScheduledMailNotification companion. toMail() below is
+// retained only so already-queued legacy jobs (captured database+mail
+// channels) can still flush correctly.
+class AppointmentScheduledNotification extends Notification
 {
     use Queueable;
 
@@ -23,7 +28,7 @@ class AppointmentScheduledNotification extends Notification implements ShouldQue
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return ['database'];
     }
 
     public function toMail(object $notifiable): MailMessage

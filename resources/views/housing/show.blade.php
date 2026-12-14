@@ -2,6 +2,8 @@
     $host = $property->hostProfile->user;
     $amenityLabels = config('livwork.property_amenities');
     $cover = $property->images->first();
+    $imageCount = $property->images->count();
+    $visibleImages = $property->images->take(5);
     $deposit = $property->deposit !== null
         ? config('livwork.currencies.'.$property->currency, $property->currency).number_format($property->deposit)
         : null;
@@ -15,14 +17,121 @@
         </a>
 
         @if ($property->images->isNotEmpty())
-            <div class="mt-6 grid gap-2 overflow-hidden rounded-2xl border border-line bg-panel p-2 shadow-card sm:grid-cols-2">
-                <div class="sm:col-span-2">
-                    <img src="{{ $cover->url }}" alt="{{ $property->title }}" class="aspect-[16/9] w-full rounded-xl object-cover">
-                </div>
+            <div
+                x-data="{ lightbox: null, images: @js($property->images->pluck('url')->values()->all()) }"
+                class="relative mt-6"
+            >
+                @if ($imageCount === 1)
+                    <button
+                        type="button"
+                        @click="lightbox = 0"
+                        class="group relative block h-64 w-full overflow-hidden rounded-2xl shadow-card ring-1 ring-line transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:h-[460px]"
+                        aria-label="{{ __('View photo') }}"
+                    >
+                        <img src="{{ $cover->url }}" alt="{{ $property->title }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105">
+                        <span class="absolute right-3 bottom-3 grid h-9 w-9 place-items-center rounded-full bg-ink/45 text-white opacity-0 transition group-hover:opacity-100" aria-hidden="true">
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 3.5h-5v5m13-5h-5m5 5v5h-5m-13 0v-5" /></svg>
+                        </span>
+                    </button>
+                @elseif ($imageCount === 2)
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        @foreach ($visibleImages as $image)
+                            <button
+                                type="button"
+                                @click="lightbox = {{ $loop->index }}"
+                                class="group relative block h-52 w-full overflow-hidden rounded-2xl shadow-card ring-1 ring-line transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:h-[440px]"
+                                aria-label="{{ __('View photo :number', ['number' => $loop->iteration]) }}"
+                            >
+                                <img src="{{ $image->url }}" alt="{{ $loop->first ? $property->title : '' }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" @if (! $loop->first) loading="lazy" @endif>
+                            </button>
+                        @endforeach
+                    </div>
+                @elseif ($imageCount === 3)
+                    <div class="grid grid-cols-2 gap-2 sm:h-[460px] sm:grid-cols-3 sm:grid-rows-2">
+                        @foreach ($visibleImages as $image)
+                            <button
+                                type="button"
+                                @click="lightbox = {{ $loop->index }}"
+                                @class([
+                                    'group relative block w-full overflow-hidden rounded-2xl shadow-card ring-1 ring-line transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
+                                    'col-span-2 h-64 sm:col-span-2 sm:row-span-2 sm:h-full' => $loop->first,
+                                    'h-40 sm:h-full' => ! $loop->first,
+                                ])
+                                aria-label="{{ __('View photo :number', ['number' => $loop->iteration]) }}"
+                            >
+                                <img src="{{ $image->url }}" alt="{{ $loop->first ? $property->title : '' }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" @if (! $loop->first) loading="lazy" @endif>
+                            </button>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="grid grid-cols-2 gap-2 sm:h-[460px] sm:grid-cols-4 sm:grid-rows-2">
+                        @foreach ($visibleImages as $image)
+                            <button
+                                type="button"
+                                @click="lightbox = {{ $loop->index }}"
+                                @class([
+                                    'group relative block w-full overflow-hidden rounded-2xl shadow-card ring-1 ring-line transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
+                                    'col-span-2 h-64 sm:col-span-2 sm:row-span-2 sm:h-full' => $loop->first,
+                                    'h-36 sm:h-full' => ! $loop->first,
+                                    'col-span-2 sm:col-span-2' => $loop->last && $imageCount === 4,
+                                ])
+                                aria-label="{{ __('View photo :number', ['number' => $loop->iteration]) }}"
+                            >
+                                <img src="{{ $image->url }}" alt="{{ $loop->first ? $property->title : '' }}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" @if (! $loop->first) loading="lazy" @endif>
 
-                @foreach ($property->images->skip(1) as $image)
-                    <img src="{{ $image->url }}" alt="" class="aspect-[4/3] w-full rounded-xl object-cover" loading="lazy">
-                @endforeach
+                                @if ($loop->last && $imageCount > 5)
+                                    <span class="absolute inset-0 grid place-items-center bg-ink/55 text-center transition group-hover:bg-ink/65">
+                                        <span>
+                                            <span class="block text-2xl font-semibold text-white">+{{ $imageCount - 5 }}</span>
+                                            <span class="mt-0.5 block text-xs font-medium tracking-wide text-white/85 uppercase">{{ __('More photos') }}</span>
+                                        </span>
+                                    </span>
+                                @endif
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($imageCount > 1)
+                    <button
+                        type="button"
+                        @click="lightbox = 0"
+                        class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-panel/90 px-3 py-1.5 text-xs font-semibold text-ink shadow-card ring-1 ring-line backdrop-blur transition hover:bg-panel focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                    >
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5.5c0-.8.7-1.5 1.5-1.5h2L8 6h8c.8 0 1.5.7 1.5 1.5v7c0 .8-.7 1.5-1.5 1.5h-11C4.2 16 3.5 15.3 3.5 14.5v-9ZM10 13.5a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5Z" /></svg>
+                        {{ trans_choice(':count photo|:count photos', $imageCount) }}
+                    </button>
+                @endif
+
+                <div
+                    x-show="lightbox !== null"
+                    x-cloak
+                    x-transition.opacity
+                    class="fixed inset-0 z-50 flex items-center justify-center bg-ink/85 p-4 backdrop-blur-sm sm:p-10"
+                    role="dialog"
+                    aria-modal="true"
+                    :aria-label="'{{ __('Photo viewer') }}'"
+                    @click.self="lightbox = null"
+                    @keydown.escape.window="lightbox = null"
+                >
+                    <button type="button" @click="lightbox = null" class="absolute top-4 right-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="{{ __('Close photo viewer') }}">
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" d="m5 5 10 10M15 5 5 15" /></svg>
+                    </button>
+
+                    @if ($imageCount > 1)
+                        <button type="button" @click="lightbox = (lightbox - 1 + images.length) % images.length" class="absolute left-3 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:left-6" aria-label="{{ __('Previous photo') }}">
+                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12.5 15 7.5 10l5-5" /></svg>
+                        </button>
+                        <button type="button" @click="lightbox = (lightbox + 1) % images.length" class="absolute right-3 grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-6" aria-label="{{ __('Next photo') }}">
+                            <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m7.5 5 5 5-5 5" /></svg>
+                        </button>
+                    @endif
+
+                    <figure class="max-h-full text-center">
+                        <img :src="images[lightbox]" alt="" class="mx-auto max-h-[82vh] w-auto max-w-full rounded-2xl object-contain shadow-2xl">
+                        <figcaption class="mt-3 text-sm font-medium text-white/85" x-text="lightbox !== null ? (lightbox + 1) + ' / ' + images.length : ''"></figcaption>
+                    </figure>
+                </div>
             </div>
         @else
             <div class="mt-6 grid aspect-[21/9] place-items-center rounded-2xl border border-line bg-gradient-to-br from-brand-100 via-panel-strong to-panel">

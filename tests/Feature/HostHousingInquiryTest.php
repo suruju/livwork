@@ -8,7 +8,9 @@ use App\Models\HousingInquiry;
 use App\Models\Property;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Notifications\HousingInquiryStatusUpdatedNotification;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class HostHousingInquiryTest extends TestCase
@@ -57,6 +59,48 @@ class HostHousingInquiryTest extends TestCase
         $this->actingAs($host)
             ->get(route('host.inquiries.show', $inquiry))
             ->assertNotFound();
+    }
+
+    public function test_student_is_notified_when_host_updates_inquiry_status(): void
+    {
+        Notification::fake();
+
+        $host = $this->host();
+        $inquiry = $this->inquiryFor($host);
+        $student = $inquiry->studentProfile->user;
+
+        $this->actingAs($host)
+            ->patch(route('host.inquiries.status', $inquiry), [
+                'status' => HousingInquiryStatus::Accepted->value,
+                'host_response' => 'The room is available.',
+            ])
+            ->assertRedirect();
+
+        Notification::assertSentTo($student, HousingInquiryStatusUpdatedNotification::class,
+            fn (HousingInquiryStatusUpdatedNotification $n): bool => $n->toArray($student)['status'] === 'accepted'
+                && str_contains($n->toArray($student)['message'], 'accepted your housing inquiry'));
+
+        // Re-saving the same status and response is not a new update.
+        $this->actingAs($host)
+            ->patch(route('host.inquiries.status', $inquiry), [
+                'status' => HousingInquiryStatus::Accepted->value,
+                'host_response' => 'The room is available.',
+            ])
+            ->assertRedirect();
+
+        Notification::assertSentToTimes($student, HousingInquiryStatusUpdatedNotification::class, 1);
+    }
+
+    public function test_host_dashboard_open_inquiries_card_links_to_received_inquiries(): void
+    {
+        $host = $this->host();
+        $this->inquiryFor($host);
+
+        $this->actingAs($host)
+            ->get(route('host.dashboard'))
+            ->assertOk()
+            ->assertSee('Open inquiries')
+            ->assertSee(route('host.inquiries.index'), false);
     }
 
     public function test_host_can_accept_an_inquiry_and_reply(): void

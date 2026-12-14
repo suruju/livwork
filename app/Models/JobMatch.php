@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AppointmentPaymentStatus;
 use Database\Factories\JobMatchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -67,6 +68,24 @@ class JobMatch extends Model
     public function isShortlisted(): bool
     {
         return $this->shortlisted_at !== null;
+    }
+
+    /**
+     * Whether the candidate has completed the interview deposit payment
+     * for this vacancy (paid, deposit kept, or partially refunded counts;
+     * a pending or cancelled checkout does not).
+     */
+    public function hasCompletedAppointmentPayment(): bool
+    {
+        return AppointmentPayment::query()
+            ->where('vacancy_id', $this->vacancy_id)
+            ->where('student_profile_id', $this->student_profile_id)
+            ->whereIn('status', [
+                AppointmentPaymentStatus::Paid,
+                AppointmentPaymentStatus::Forfeited,
+                AppointmentPaymentStatus::RefundedPartial,
+            ])
+            ->exists();
     }
 
     public function bandLabel(): string

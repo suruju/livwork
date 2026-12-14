@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Enums\UserRole;
+use App\Models\AppointmentPayment;
+use App\Models\User;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+// Mail companion to AppointmentScheduledNotification: the header-bell
+// (database) notification stays synchronous so it exists immediately for
+// the employer and admins, while this mail-only notification is queued
+// and can never delay or break it.
+class AppointmentScheduledMailNotification extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        public AppointmentPayment $appointmentPayment,
+    ) {}
+
+    /**
+     * @return array<int, string>
+     */
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $payment = $this->appointmentPayment;
+        $payment->loadMissing(['vacancy', 'company', 'user', 'studentProfile.user', 'studentProfile']);
+
+        $url = $notifiable instanceof User && $notifiable->role === UserRole::Admin && $payment->meeting_request_id
+            ? route('admin.meeting-requests.show', $payment->meeting_request_id)
+            : ($payment->vacancy_id
+                ? route('employer.vacancies.candidates.index', [$payment->vacancy_id, 'tab' => 'scheduled'])
+                : route('employer.dashboard'));
+
+        $mail = (new MailMessage)
+            ->subject(__('Interview scheduled'))
+            ->line($this->messageFor())
+            ->line(__('Candidate email: :email', ['email' => $this->candidateEmail() ?? __('not provided')]));
+
+        $mail->line(filled($this->candidatePhone())
+            ? __('Candidate WhatsApp (mobile): :phone', ['phone' => $this->candidatePhone()])
+            : __('Candidate WhatsApp (mobile): not provided on the profile.'));
+
+        return $mail
+            ->line(__('You can use the email or WhatsApp number above to agree the contact medium for the interview.'))
+            ->action(__('View scheduled candidates'), $url);
+    }
+
+    private function messageFor(): string
+    {
+        $payment = $this->appointmentPayment;
+        $payment->loadMissing([
+            'vacancy',
+            'company',
+            'user',
+            'studentProfile.user',
+            'studentProfile',
+        ]);
+
+        $candidate = $payment->studentProfile?->user?->name ?? $payment->user?->name ?? __('The candidate');
+        $role = $payment->vacancy?->title ?? __('a role');
+        $when = $payment->scheduled_for?->format('j M Y, H:i') ?? __('a scheduled time');
+        $email = $this->candidateEmail() ?? __('not provided');
+        $phone = $this->candidatePhone() ?? __('not provided');
+
+        return __(':candidate scheduled an interview for :role on :when. Email: :email. WhatsApp (mobile): :phone.', [
+            'candidate' => $candidate,
+            'role' => $role,
+            'when' => $when,
+            'email' => $email,
+            'phone' => $phone,
+        ]);
+    }
+
+    private function candidateEmail(): ?string
+    {
+        $payment = $this->appointmentPayment;
+        $payment->loadMissing(['user', 'studentProfile.user']);
+
+        return $payment->studentProfile?->user?->email ?? $payment->user?->email;
+    }
+
+    private function candidatePhone(): ?string
+    {
+        $payment = $this->appointmentPayment;
+        $payment->loadMissing(['studentProfile']);
+
+        return filled($payment->studentProfile?->phone) ? $payment->studentProfile->phone : null;
+    }
+}
