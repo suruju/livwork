@@ -5,15 +5,20 @@ namespace App\Http\Controllers\Host;
 use App\Actions\Host\CloseProperty;
 use App\Actions\Host\CreateProperty;
 use App\Actions\Host\DeleteProperty;
-use App\Actions\Host\PublishProperty;
+use App\Actions\Host\SubmitPropertyForReview;
 use App\Actions\Host\UpdateProperty;
 use App\Actions\Host\UploadPropertyImages;
+use App\Enums\AccommodationCategory;
+use App\Enums\CancellationPolicy;
+use App\Enums\FurnishingStatus;
 use App\Enums\PropertyStatus;
 use App\Enums\PropertyType;
 use App\Enums\RoomType;
+use App\Enums\SpaceArrangement;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Host\SavePropertyRequest;
 use App\Models\Property;
+use App\Services\Housing\ListingCompleteness;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -40,6 +45,7 @@ class PropertyController extends Controller
             'activeCount' => (int) ($statusCounts[PropertyStatus::Published->value] ?? 0),
             'draftCount' => (int) ($statusCounts[PropertyStatus::Draft->value] ?? 0),
             'closedCount' => (int) ($statusCounts[PropertyStatus::Closed->value] ?? 0),
+            'pendingCount' => (int) ($statusCounts[PropertyStatus::PendingReview->value] ?? 0),
         ]);
     }
 
@@ -58,7 +64,7 @@ class PropertyController extends Controller
     ): RedirectResponse {
         $property = $createProperty->handle(
             $request->user()->hostProfileOrCreate(),
-            $request->safe()->except('photos'),
+            $request->safe()->except(['photos', 'protection_agreement']),
         );
 
         if ($request->hasFile('photos')) {
@@ -69,13 +75,16 @@ class PropertyController extends Controller
             ->with('status', __('Property saved as a draft.'));
     }
 
-    public function edit(Request $request, Property $property): View
+    public function edit(Request $request, Property $property, ListingCompleteness $completeness): View
     {
         $this->ensureOwnership($request, $property);
 
+        $property->load(['images']);
+
         return view('host.properties.edit', [
-            'property' => $property->load(['images']),
+            'property' => $property,
             'hostProfile' => $property->hostProfile,
+            'completenessMissing' => $completeness->missing($property),
             ...$this->options(),
         ]);
     }
@@ -84,18 +93,51 @@ class PropertyController extends Controller
     {
         $this->ensureOwnership($request, $property);
 
-        $updateProperty->handle($property, $request->safe()->except('photos'));
+        $updateProperty->handle($property, $request->safe()->except(['photos', 'protection_agreement']));
 
         return back()->with('status', __('Property updated.'));
     }
 
-    public function publish(Request $request, Property $property, PublishProperty $publishProperty): RedirectResponse
+    public function submitReview(
+        Request $request,
+        Property $property,
+        SubmitPropertyForReview $submitForReview,
+        ListingCompleteness $completeness,
+    ): RedirectResponse {
+        $this->ensureOwnership($request, $property);
+
+        abort_unless(in_array($property->status, [
+            PropertyStatus::Draft,
+            PropertyStatus::Rejected,
+            PropertyStatus::ChangesRequested,
+            PropertyStatus::Closed,
+        ], true), 403);
+
+        $property->loadMissing('images');
+        $missing = $completeness->missing($property);
+
+        if ($missing !== []) {
+            return back()->withErrors([
+                'completeness' => __('Please add the missing information before submitting: :items.', [
+                    'items' => implode(', ', $missing),
+                ]),
+            ]);
+        }
+
+        $submitForReview->handle($property, $request->user());
+
+        return back()->with('status', __('Listing submitted for review. An admin will check it before it appears publicly.'));
+    }
+
+    public function preview(Request $request, Property $property): View
     {
         $this->ensureOwnership($request, $property);
 
-        $publishProperty->handle($property);
-
-        return back()->with('status', __('Property published.'));
+        return view('housing.show', [
+            'property' => $property->load(['hostProfile.user', 'images']),
+            'inquiry' => null,
+            'preview' => true,
+        ]);
     }
 
     public function close(Request $request, Property $property, CloseProperty $closeProperty): RedirectResponse
@@ -131,8 +173,15 @@ class PropertyController extends Controller
         return [
             'propertyTypes' => PropertyType::options(),
             'roomTypes' => RoomType::options(),
+            'categories' => AccommodationCategory::options(),
+            'furnishingStatuses' => FurnishingStatus::options(),
+            'arrangements' => SpaceArrangement::options(),
+            'cancellationPolicies' => CancellationPolicy::options(),
             'currencies' => config('livwork.currencies'),
             'amenities' => config('livwork.property_amenities'),
+            'amenityGroups' => config('livwork.property_amenity_groups'),
+            'safetyFeatures' => config('livwork.property_safety_features'),
+            'policyOptions' => config('livwork.property_policy_options'),
         ];
     }
 }

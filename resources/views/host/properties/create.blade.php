@@ -7,7 +7,7 @@
                     <x-badge>{{ __('New listing') }}</x-badge>
                 </div>
                 <h1 class="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{{ __('Add a property') }}</h1>
-                <p class="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">{{ __('Save the room as a draft first, add photos on the next screen, then publish it when everything is ready.') }}</p>
+                <p class="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">{{ __('Save the room as a draft first, add photos, then submit it for review when everything is ready.') }}</p>
             </div>
 
             <div class="flex flex-wrap gap-2">
@@ -26,7 +26,7 @@
             </div>
 
             <aside class="space-y-6">
-                <x-card :title="__('Before you publish')">
+                <x-card :title="__('Before you submit for review')">
                     <ul class="space-y-3 text-sm leading-6 text-ink-muted">
                         <li>{{ __('Add accurate rent, deposit, and bills details.') }}</li>
                         <li>{{ __('Set an availability date you can keep.') }}</li>

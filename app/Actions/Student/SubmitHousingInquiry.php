@@ -17,7 +17,7 @@ class SubmitHousingInquiry
         int $stayMonths,
         int $guests,
     ): HousingInquiry {
-        return $profile->housingInquiries()->firstOrCreate(
+        $inquiry = $profile->housingInquiries()->firstOrCreate(
             ['property_id' => $property->id],
             [
                 'status' => HousingInquiryStatus::Pending,
@@ -28,5 +28,14 @@ class SubmitHousingInquiry
                 'status_updated_at' => now(),
             ],
         );
+
+        if ($inquiry->wasRecentlyCreated) {
+            $inquiry->messages()->create([
+                'sender_id' => $profile->user_id,
+                'body' => $message,
+            ]);
+        }
+
+        return $inquiry;
     }
 }

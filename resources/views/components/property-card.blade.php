@@ -30,6 +30,9 @@
         <p class="mt-2 line-clamp-2 text-sm leading-6 text-ink-muted">{{ $property->summary }}</p>
 
         <div class="mt-4 flex flex-wrap gap-2">
+            @if ($property->accommodation_category)
+                <x-badge variant="violet">{{ $property->accommodation_category->label() }}</x-badge>
+            @endif
             <x-badge>{{ $property->property_type->label() }}</x-badge>
             @if ($property->bedrooms)
                 <x-badge>{{ trans_choice(':count bedroom|:count bedrooms', $property->bedrooms) }}</x-badge>

@@ -3,6 +3,7 @@
     $student = $profile->user;
     $property = $inquiry->property;
     $cover = $property->images->first();
+    $messages = $inquiry->messages;
     $currency = config('livwork.currencies.'.$profile->currency, $profile->currency);
     $budgetLabel = null;
 
@@ -45,10 +46,17 @@
 
         <div class="mt-6 grid gap-6 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
-                <x-card :title="__('Inquiry message')">
-                    <div class="whitespace-pre-line text-sm leading-7 text-ink-muted">{{ $inquiry->message }}</div>
+                <x-inquiry-chat-modal
+                    :messages="$messages"
+                    :action="route('host.inquiries.messages.store', $inquiry)"
+                    :title="$student->name"
+                    :subtitle="__('Inquiry for :property', ['property' => $property->title])"
+                    :current-user-id="auth()->id()"
+                    :open="$chatOpen || $errors->has('body')"
+                />
 
-                    <dl class="mt-6 grid gap-4 border-t border-line/80 pt-5 text-sm sm:grid-cols-3">
+                <x-card :title="__('Inquiry details')">
+                    <dl class="grid gap-4 text-sm sm:grid-cols-3">
                         <div>
                             <dt class="text-ink-muted">{{ __('Move-in date') }}</dt>
                             <dd class="mt-1 font-medium text-ink">{{ $inquiry->move_in_date->format('j M Y') }}</dd>
@@ -115,18 +123,10 @@
                         <div class="mt-5 whitespace-pre-line border-t border-line/80 pt-5 text-sm leading-7 text-ink-muted">{{ $profile->summary }}</div>
                     @endif
                 </x-card>
-
-                <x-card :title="__('Your response')" :description="__('The student sees this response on their inquiry.')">
-                    @if ($inquiry->host_response)
-                        <div class="whitespace-pre-line text-sm leading-7 text-ink-muted">{{ $inquiry->host_response }}</div>
-                    @else
-                        <p class="text-sm leading-6 text-ink-muted">{{ __('You have not written a response yet.') }}</p>
-                    @endif
-                </x-card>
             </div>
 
             <aside class="space-y-6">
-                <x-card :title="__('Review inquiry')" :description="__('Update the status and reply to the student.')">
+                <x-card :title="__('Review inquiry')" :description="__('Update the status for this inquiry.')">
                     <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel-strong/40 px-4 py-3">
                         <span class="text-sm text-ink-muted">{{ __('Current status') }}</span>
                         <x-badge :variant="$inquiry->status->badgeVariant()">{{ $inquiry->status->label() }}</x-badge>
@@ -149,11 +149,11 @@
                                 @endforeach
                             </x-select>
 
-                            <x-textarea name="host_response" :label="__('Reply to the student')" :value="$inquiry->host_response" :rows="6" :hint="__('Share next steps, ask a question, or explain your decision.')" />
-
                             <x-button type="submit" class="w-full">{{ __('Update inquiry') }}</x-button>
                         </form>
                     @endif
+
+                    <p class="mt-4 text-xs leading-5 text-ink-muted">{{ __('Use the chat to send messages or next steps to the student.') }}</p>
                 </x-card>
 
                 <x-card :title="__('Home')">

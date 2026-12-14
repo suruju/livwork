@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Host;
 
+use App\Actions\Host\SetPropertyCoverImage;
 use App\Actions\Host\UploadPropertyImages;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Host\StorePropertyImageRequest;
@@ -23,6 +24,17 @@ class PropertyImageController extends Controller
         $uploadImages->handle($property, $request->file('photos'));
 
         return back()->with('status', __('Property photos added.'));
+    }
+
+    public function setCover(Request $request, Property $property, PropertyImage $image, SetPropertyCoverImage $setCover): RedirectResponse
+    {
+        $this->ensureOwnership($request, $property);
+
+        abort_unless($image->property_id === $property->id, 404);
+
+        $setCover->handle($property, $image);
+
+        return back()->with('status', __('Property cover photo updated.'));
     }
 
     public function destroy(Request $request, Property $property, PropertyImage $image): RedirectResponse

@@ -3,8 +3,8 @@
 Living status file for agents and developers. Read this first to understand what is already built, verified, and still pending.
 
 - **Last updated:** 2026-12-14
-- **Current status:** Phases 1-7 done, plus paid candidates locked onto the shortlist (remove button hidden, toggle endpoint blocked), host property row actions as color-coded icon buttons, plus a queued email to the jobseeker when the admin clicks Notify on the appointment page (the synchronous bell notification still goes first), plus an admin notification when a candidate is shortlisted after the vacancy's meeting is already scheduled (database-only, instant header-bell entry), an admin Refunds section (Pending denied refunds / Refunded) mirroring Billing, employer scheduling emails carrying the candidate's email and WhatsApp number, host listing area/dimensions and Google Maps link fields, applicant free previews with shortlist/schedule parity, an orange shortlisted shortcut on the vacancies listing, full meeting-lifecycle notifications, account settings password change for all password accounts, custom staff roles with segment-based admin access, accommodation reserve deposit settings, adaptive housing photo gallery with lightbox, housing inquiry notifications and dashboard card link, plus registration, job-seeker profile fixes, employer candidate access, title/salary matching, admin user management, city autocomplete, the light emerald visual redesign, admin billing with collected-funds reporting and payment voiding, configurable free candidate previews with paid applicant records, tinted homepage and billing cards, employer candidate shortlisting with hidden job-seeker/applicant contact details, vacancy-level meeting requests handled by admins with per-candidate notifications, a jobseeker Pending appointments page with sandbox deposit payments (PayPal/Fonepay, demo approval when keys are absent), admin-configured deposit/refundable amounts, billing segments with admin-triggered refunds, an employer Scheduled tab with interview-status dropdowns, combined collected-vs-refunded line charts, the LivWork rebrand with login/security hardening, Google social login with admin Services settings and post-signup category onboarding, and mandatory email verification with disposable-email blocking for password registrations, appointment reminders at 2 days / 1 day / 2 hours before to admins, job seekers, and employers, employer-dashboard meeting badges, employer rescheduling of appointments with admin/job-seeker notifications, and a listing UI/UX redesign across employer and admin pages (icon cards; purple Meeting scheduled / amber Schedule requested badges; red Cancel meeting and orange View candidates actions), a SEEK-style guest-only public footer with Job Seeker / Employers / Shared Residence / About Us / Contact columns backed by new public About and Contact pages (working throttled contact form) and role-preselected registration links, an admin CMS backend for public pages (Pages CRUD with a TinyMCE rich-text editor, auto/manual slug, draft/published status, meta description, and HTMLPurifier-sanitized content served at `/pages/{slug}`), and jobseeker appointment rejection from Pending appointments (Reject icon action with optional reason, employer/admin notifications, Rejected state guarding schedule/payment), and a global header notification bell (unread count badge; dropdown of the latest 10 unread notifications with mark-as-read deep links per role, plus mark-all-read), and header profile photos for job seekers and shared residences (uploaded photo beside the header name in place of the initial letter, initial-letter fallback; shared residences gained profile-photo upload mirroring job seekers), explicit bcrypt pinning in `config/hashing.php`, a safe-scope HTML/Blade cleanup (single `<h1>` on auth pages, `aria-current` nav state, hint/error `aria-describedby` wiring, merged student/host photo partials, decorative gallery alts), and overload protection (friendly branded 429/503 wait pages with `Retry-After` countdown and a single auto-retry, admission-control middleware shedding excess concurrent requests with 503, a per-email login limiter, queued mail-bearing notifications and hardened match-refresh jobs, composite indexes for the notification bell and reminder scan, SQL-aggregated admin dashboard charts, and a static `public/503.html` Apache fallback); next phase to be confirmed (automatic refund triggers, Facebook login, and 2FA pending).
-- **Latest verification:** 455 tests passed, 2266 assertions; production build and Blade view cache passed.
+- **Current status:** Phases 1-7 done, plus paid candidates locked onto the shortlist (remove button hidden, toggle endpoint blocked), host property row actions as color-coded icon buttons, an upgraded housing registration (accommodation category, optional weekly/daily pricing and itemized move-in estimate, occupancy/availability fields, grouped amenities, structured shared-living policies, owner-declared safety features, reservation & protection settings, photo preview/drag-drop/set-cover), submit-for-review with an admin housing queue (approve/reject/request-information/suspend/reactivate + submission history; existing published listings grandfathered), dedicated accommodation reservation requests with capacity-aware overlap prevention and a host confirm/decline lifecycle (no payment yet), plus a queued email to the jobseeker when the admin clicks Notify on the appointment page (the synchronous bell notification still goes first), plus an admin notification when a candidate is shortlisted after the vacancy's meeting is already scheduled (database-only, instant header-bell entry), an admin Refunds section (Pending denied refunds / Refunded) mirroring Billing, employer scheduling emails carrying the candidate's email and WhatsApp number, host listing area/dimensions and Google Maps link fields, applicant free previews with shortlist/schedule parity, an orange shortlisted shortcut on the vacancies listing, full meeting-lifecycle notifications, account settings password change for all password accounts, custom staff roles with segment-based admin access, accommodation reserve deposit settings, adaptive housing photo gallery with lightbox, housing inquiry notifications and dashboard card link, plus registration, job-seeker profile fixes, employer candidate access, title/salary matching, admin user management, city autocomplete, the light emerald visual redesign, admin billing with collected-funds reporting and payment voiding, configurable free candidate previews with paid applicant records, tinted homepage and billing cards, employer candidate shortlisting with hidden job-seeker/applicant contact details, vacancy-level meeting requests handled by admins with per-candidate notifications, a jobseeker Pending appointments page with sandbox deposit payments (PayPal/Fonepay, demo approval when keys are absent), admin-configured deposit/refundable amounts, billing segments with admin-triggered refunds, an employer Scheduled tab with interview-status dropdowns, combined collected-vs-refunded line charts, the LivWork rebrand with login/security hardening, Google social login with admin Services settings and post-signup category onboarding, and mandatory email verification with disposable-email blocking for password registrations, appointment reminders at 2 days / 1 day / 2 hours before to admins, job seekers, and employers, employer-dashboard meeting badges, employer rescheduling of appointments with admin/job-seeker notifications, and a listing UI/UX redesign across employer and admin pages (icon cards; purple Meeting scheduled / amber Schedule requested badges; red Cancel meeting and orange View candidates actions), a SEEK-style guest-only public footer with Job Seeker / Employers / Shared Residence / About Us / Contact columns backed by new public About and Contact pages (working throttled contact form) and role-preselected registration links, an admin CMS backend for public pages (Pages CRUD with a TinyMCE rich-text editor, auto/manual slug, draft/published status, meta description, and HTMLPurifier-sanitized content served at `/pages/{slug}`), and jobseeker appointment rejection from Pending appointments (Reject icon action with optional reason, employer/admin notifications, Rejected state guarding schedule/payment), and a global header notification bell (unread count badge; dropdown of the latest 10 unread notifications with mark-as-read deep links per role, plus mark-all-read), and header profile photos for job seekers and shared residences (uploaded photo beside the header name in place of the initial letter, initial-letter fallback; shared residences gained profile-photo upload mirroring job seekers), explicit bcrypt pinning in `config/hashing.php`, a safe-scope HTML/Blade cleanup (single `<h1>` on auth pages, `aria-current` nav state, hint/error `aria-describedby` wiring, merged student/host photo partials, decorative gallery alts), and overload protection (friendly branded 429/503 wait pages with `Retry-After` countdown and a single auto-retry, admission-control middleware shedding excess concurrent requests with 503, a per-email login limiter, queued mail-bearing notifications and hardened match-refresh jobs, composite indexes for the notification bell and reminder scan, SQL-aggregated admin dashboard charts, and a static `public/503.html` Apache fallback); next phase to be confirmed (automatic refund triggers, Facebook login, and 2FA pending).
+- **Latest verification:** 476 tests passed, 2421 assertions; production build and Blade view cache passed.
 - **Detailed history:** See [PROGRESS.md](PROGRESS.md).
 
 ## Phase Status
@@ -56,6 +56,8 @@ Living status file for agents and developers. Read this first to understand what
 | Post | Pay-and-schedule now notifies employer + admins instantly in the bell, with queued email (split from the single queued notification) | Done |
 | Post | Paid candidates locked onto the shortlist — remove button hidden on the card, toggle endpoint 403 | Done |
 | Post | Host properties row actions as color-coded icon buttons (View/Edit/Publish/Close/Delete) | Done |
+| Post | Housing registration upgrade (category/pricing/occupancy/availability/rules/safety/reservation settings/photos) + admin review workflow with history | Done |
+| Post | Accommodation reservation requests with capacity-aware overlap prevention (host confirm revalidated in a locked transaction; no payment yet) | Done |
 
 ## What Is Done
 
@@ -122,7 +124,10 @@ Living status file for agents and developers. Read this first to understand what
 ### Host and housing workflows
 
 - Host profile editing, including profile-photo upload/removal (`/host/profile` photo card; header avatar shows the photo).
-- Property create, edit, publish, close, and delete. The listings table actions are icon-only tinted buttons (sky View, violet Edit, emerald Publish / amber Close, rose Delete), each with a matching focus ring and `title`/`aria-label`.
+- Property create, edit, publish, close, and delete. The listings table actions are icon-only tinted buttons (sky View, violet Edit, emerald Submit for review / amber Close, rose Delete), each with a matching focus ring and `title`/`aria-label`.
+- Enriched registration form (`host/properties`, shared create/edit partial): accommodation category (Alpine-conditional sharing fields), precise private address fields (public only when the owner opts in; coordinates stored, never rendered by default), optional weekly/daily rent + utility/internet/cleaning/other fees with an itemized move-in estimate (recurring/refundable/one-time kept separate; whole-unit integers, no floats), occupancy (available rooms, residents, sharing count, bathroom/kitchen/entrance arrangement, furnishing, bed type, storage), availability window + advance-booking settings, grouped amenity checkboxes (Bedroom/Kitchen/Bathroom/Laundry/Connectivity/Building/Location), structured shared-living policies (guests/smoking/pets/alcohol/cleaning/quiet hours) plus free-text rules, owner-declared safety/accessibility features, and Reservation & Protection settings (accepts reservations, advance period, cancellation policy, check-in/out times, key collection, manager/emergency availability, recorded commitment agreement — no owner-selectable protected badge). Conditional validation: advance booking requires its period; accepting reservations requires cancellation policy + check-in/out times + agreement (enforced at submit via completeness).
+- Submission flow: draft → **Submit for review** (completeness-gated by `ListingCompleteness`: core fields + category + ≥1 photo + conditional reservation fields) → admin **Approve** (publishes), **Reject** (reason required), or **Request additional information** (`changes_requested`); hosts correct and resubmit. Published listings can be suspended/reactivated by admins. Existing published listings were grandfathered as published. Owners get a completeness checklist + missing-items list on the edit page and a draft **Preview** (`/host/properties/{property}/preview`, ownership-only). Every transition is recorded in `property_submission_histories`.
+- **Accommodation reservations** (`accommodation_reservations`): on listings that accept reservations, students submit exact check-in/check-out dates (+ guests/message) from the public page; the host confirms or declines (optional response note) from `/host/reservations`, and students track/cancel from `/student/accommodation-reservations` (pending anytime; confirmed only before check-in). Request-time validation enforces available-from/until, minimum/maximum stay (calendar months), guest cap, and the advance-booking horizon; duplicate overlapping pending/confirmed requests by the same student are rejected. **Overlap prevention:** only `confirmed` reservations consume inventory, capacity = `available_rooms` (default 1, adjacent checkout→check-in does not overlap); confirming revalidates inside a transaction holding the property row lock, so two overlapping confirmations cannot both pass. Each transition sends a synchronous database bell notification to the other party (email companions deferred with Stage 3 payment). `Property::isProtectionEligible()` computes the platform badge (published + verified host + accepts reservations + agreement recorded) — shown publicly, never owner-assigned; no charge flow yet, so reservations are date holds only.
 - Property photo upload and removal.
 - Optional free-text **Area / dimensions** (e.g. “15 × 16 ft · 240 sq ft”) and pasted **Google Maps link** fields on the create/edit form; the public listing shows the area in Room details (and as a board-card badge) and a “View on Google Maps” button when a link is saved.
 - Public housing board with search and filters.
@@ -149,7 +154,22 @@ Living status file for agents and developers. Read this first to understand what
 - **Refunds** section in the admin sidebar (`/admin/refunds?segment=pending|refunded`): Pending lists employer-denied jobseekers whose refundable deposit is still held (with the Refund action); Refunded lists processed partial refunds.
 - **Meeting-lifecycle notifications**: every meeting/appointment update notifies the related parties (employer meeting request → admins; admin schedule/decline/reopen → employer; jobseeker scheduling → employer + admins; interview-status changes → jobseeker + admins; deposit refunds → jobseeker), segment-filtered for restricted staff (see Role Management).
 - **Shortlisting after a scheduled meeting**: when an employer adds a candidate/applicant to the shortlist and the vacancy already has a Scheduled meeting request, admins with the Meeting requests segment get a database-only `CandidateShortlistedNotification` in the header bell (no mail, not queued, so it appears immediately), deep-linking to the appointment page so the admin can Notify the new candidate. Shortlisting before any meeting request (or while one is Pending/Declined) and removals stay silent — see Latest Update below.
+- **Housing review** (`/admin/properties`, sidebar "Housing listings", new `housing` admin segment — existing staff roles default to no access; super admins keep full access): status-filtered queue with counts (Pending review default), per-listing completeness, media review, host details, and submission history. Manage-level actions: approve/publish, reject with reason, request additional information, suspend, reactivate (view-only staff get 403 on mutations). Only `published` listings are public (existing `listed()` scope unchanged); pending/rejected/changes-requested/suspended listings 404 publicly.
 - **Role Management** (`/admin/role-management/roles` + `/staff`, sidebar group): admins create/edit/delete custom staff roles with per-segment none/view/manage grants (Overview, Users, Billing, Refunds, Meeting requests, Pages, Google Login, Settings, Role Management), create staff users with an initial password, reassign roles, and suspend/restore staff. Staff keep `role=admin` plus `staff_role_id`; admins without one are full-access super admins. Enforcement is server-side via `EnsureAdminSegmentAccess` middleware; the sidebar/dashboard render only permitted segments.
+
+## Latest Update: Stage 2 — Accommodation Reservations with Overlap Prevention
+
+- New dedicated reservation flow (inquiries unchanged and still non-binding): students request exact dates on accepting listings (`POST /student/accommodation-reservations/{property}`); hosts confirm/decline from `/host/reservations` (dashboard pending-reservations stat + header link); students view/cancel from `/student/accommodation-reservations`. New `accommodation_reservations` table (property/student/user FKs, check-in/out dates, guests, message, host response, status, confirmed/cancelled stamps) + `AccommodationReservationStatus` enum + factory.
+- `AccommodationAvailability` service owns capacity (available_rooms, default 1), `[check_in, check_out)` overlap counting (adjacent stays don't overlap), and the advance-booking horizon (max advance reservation months → advance-booking months → 12-month default). Request validation (`StoreAccommodationReservationRequest`) enforces available-from/until, min/max stay in calendar months, guest cap, horizon, current capacity, and same-student duplicate overlap. **Confirm revalidates under a property-row lock** (`ConfirmAccommodationReservation` transaction) so concurrent confirmations cannot double-book past capacity; validation failures redirect with `check_in` errors and leave the request pending. Editing a listing never touches existing reservations.
+- Notifications are database-only and synchronous (bell-first pattern; request → host, confirm/decline → student, cancel → host), deep-linked by `NotificationPresenter` to the reservation pages. `Property::isProtectionEligible()` (published + verified host + accepts reservations + agreement timestamp) drives the public "Eligible for protected reservations" badge — computed by the platform, never stored or owner-assigned. **No payment in Stage 2:** the dormant accommodation-reserve pricing settings remain unconsumed; charging/refunds are Stage 3.
+- Tests: new `AccommodationReservationTest` (11 passed, 65 assertions) covering request + host notification, date/guest/horizon validation, non-accepting (403) / draft (404) / guest (login) guards, capacity-1 confirm blocking + adjacent-stay allowance, capacity-2 double confirmation, full-at-request and duplicate rejection, decline flow, student cancellation rules (past confirmed stays locked), cross-owner 404s, eligibility badge on/off, and host pages/dashboard count. Full suite 476 passed, 2421 assertions; Pint, production build, and Blade view cache passed.
+
+## Latest Update: Housing Registration Upgrade + Admin Review Workflow
+
+- Additive migration (no deletions; existing rows backfilled with an accommodation category derived from property/room type): category, private address/postal/lat-long + `address_public` (default off), optional weekly/daily rent and utility/internet/cleaning/other fees (whole-unit ints), occupancy/availability/shared-living/safety/reservation-settings columns, review stamps (`submitted_at`, `reviewed_by/at`, `review_reason`), and a new `property_submission_histories` audit table. `PropertyStatus` gains `pending_review`, `changes_requested`, `rejected`, `suspended` (existing `draft/published/closed` values unchanged, so published listings stay listed).
+- Host form gains the new sections above (see Host workflows), grouped amenities (validation cap 12 → 40 with the expanded config vocabulary), an Alpine itemized move-in estimate, photo previews + drag-and-drop, set-cover/reorder on the edit page, a cumulative photo cap (`livwork.property_photos.max_total`, default 12), a completeness checklist, owner preview, and submit/resubmit-for-review. The old self-publish endpoint is replaced by submit-for-review; admin approval publishes.
+- Admin: new `housing` segment + `/admin/properties` queue/detail with approve/reject/request-information/suspend/reactivate and full submission history; public listing page shows category, optional pricing + itemized estimate, occupancy/arrangement rows, structured policies, owner-declared safety, and reservation/arrival details (precise address only when the owner opted in; coordinates never rendered). The booking/availability engine (overlap prevention, reservation lifecycle, protected-badge eligibility) is explicitly deferred — inquiries remain the only housing transaction flow, and no protected badge can be self-assigned.
+- Tests: `HostPropertyTest` (23 passed, 147 assertions) covers submit-blocked-by-completeness, submit→approve→close, conditional reservation validation, set-cover + owner preview, and public rendering/privacy; new `AdminPropertyReviewTest` (6 passed, 51 assertions) covers approve/reject+resubmit/request-information/suspend+reactivate, history rows, and segment gating (billing-only and view-only staff). Full suite 465 passed, 2356 assertions; Pint, production build, and Blade view cache passed.
 
 ## Latest Update: Color-Coded Icon Actions on Host Properties
 
@@ -541,7 +561,7 @@ Phase 7 added student housing inquiries and host review workflows.
 | Check | Result |
 | --- | --- |
 | Focused admin refund tests | 6 passed, 45 assertions |
-| Focused host property tests | 19 passed, 108 assertions |
+| Focused host property tests | 23 passed, 147 assertions |
 | Focused public property board tests | 10 passed, 37 assertions |
 | Focused applicant free preview tests | 4 passed, 49 assertions |
 | Focused meeting notification tests | 16 passed, 100 assertions |
@@ -569,7 +589,9 @@ Phase 7 added student housing inquiries and host review workflows.
 | Focused admin user-management tests | 11 passed, 76 assertions |
 | Focused authentication/role/admin pricing tests | 25 passed, 76 assertions |
 | Focused public job board tests | 8 passed, 25 assertions |
-| Full PHPUnit suite | 455 passed, 2266 assertions |
+| Focused admin property review tests | 6 passed, 51 assertions |
+| Focused accommodation reservation tests | 11 passed, 65 assertions |
+| Full PHPUnit suite | 476 passed, 2421 assertions |
 | Pint | Passed |
 | Blade view cache | Passed |
 | Production frontend build | Passed |
@@ -773,6 +795,47 @@ npm run build
 php artisan view:clear
 php artisan view:cache
 php artisan test --compact
+php artisan make:enum AccommodationCategory --no-interaction
+php artisan make:enum FurnishingStatus --no-interaction
+php artisan make:enum SpaceArrangement --no-interaction
+php artisan make:enum CancellationPolicy --no-interaction
+php artisan make:model PropertySubmissionHistory --migration --factory --no-interaction
+php artisan make:migration add_housing_enrichment_fields_to_properties_table --table=properties --no-interaction
+php artisan migrate --no-interaction
+php artisan make:class Services/Housing/ListingCompleteness --no-interaction
+php artisan make:class Actions/Host/SubmitPropertyForReview --no-interaction
+php artisan make:class Actions/Host/SetPropertyCoverImage --no-interaction
+php artisan make:class Actions/Admin/ReviewProperty --no-interaction
+php artisan make:controller Admin/PropertyController --no-interaction
+php artisan make:test AdminPropertyReviewTest --phpunit --no-interaction
+vendor/bin/pint --dirty --format agent
+php artisan test --compact tests/Feature/HostPropertyTest.php tests/Feature/AdminPropertyReviewTest.php
+npm run build
+php artisan view:clear
+php artisan view:cache
+php artisan test --compact
+php artisan make:enum AccommodationReservationStatus --no-interaction
+php artisan make:model AccommodationReservation --migration --factory --no-interaction
+php artisan make:class Services/Housing/AccommodationAvailability --no-interaction
+php artisan make:class Actions/Student/CreateAccommodationReservation --no-interaction
+php artisan make:class Actions/Host/ConfirmAccommodationReservation --no-interaction
+php artisan make:class Actions/Host/DeclineAccommodationReservation --no-interaction
+php artisan make:class Actions/Student/CancelAccommodationReservation --no-interaction
+php artisan make:request Student/StoreAccommodationReservationRequest --no-interaction
+php artisan make:controller Student/AccommodationReservationController --no-interaction
+php artisan make:controller Host/AccommodationReservationController --no-interaction
+php artisan make:notification AccommodationReservationRequestedNotification --no-interaction
+php artisan make:notification AccommodationReservationConfirmedNotification --no-interaction
+php artisan make:notification AccommodationReservationDeclinedNotification --no-interaction
+php artisan make:notification AccommodationReservationCancelledNotification --no-interaction
+php artisan make:test AccommodationReservationTest --phpunit --no-interaction
+php artisan migrate --no-interaction
+vendor/bin/pint --dirty --format agent
+php artisan test --compact tests/Feature/AccommodationReservationTest.php tests/Feature/HostPropertyTest.php tests/Feature/AdminPropertyReviewTest.php tests/Feature/PublicPropertyBoardTest.php tests/Feature/StudentHousingInquiryTest.php tests/Feature/HostHousingInquiryTest.php tests/Feature/HeaderNotificationsTest.php
+npm run build
+php artisan view:clear
+php artisan view:cache
+php artisan test --compact
 ```
 
 ## Not Yet Built / Deferred
@@ -781,7 +844,7 @@ php artisan test --compact
 - CMS rich-text image uploads and page revisions/history (the editor currently inserts images by URL only).
 - Production SMTP configuration for verification/password mails and the public contact form (local dev uses the `log` mailer).
 - Saved and shortlisted homes.
-- Booking/lease agreements or payments (accommodation reserve deposit/refund amounts are configurable in Admin → Settings; no charge flow yet).
+- Booking/lease agreements or payments (accommodation reserve deposit/refund amounts are configurable in Admin → Settings; no charge flow yet). The reservation lifecycle now exists (requests held by host confirmation with capacity-aware overlap prevention), but charging the reserve deposit, refunds, and the full Protected Arrival transaction (escrow/dispute handling) remain Stage 3+ — reservations currently hold dates only, and inquiries remain non-binding.
 - Real payment gateway for employer candidate unlocks; current unlock payments are mocked.
 - Automatic refund triggers from employer decisions; refunds are currently admin-triggered per payment (PayPal capture refund in sandbox, Fonepay manual/demo marked).
 - A full notifications history page (the header bell shows only the latest 10 unread; older/read notifications are reachable only in context).
@@ -824,6 +887,12 @@ php artisan test --compact
 | Host profile (incl. photo) | `/host/profile` |
 | Host profile photo upload/remove | `POST/DELETE /host/profile/photo` |
 | Host properties | `/host/properties` |
+| Host listing preview (owner-only) | `/host/properties/{property}/preview` |
+| Host submit listing for review | `PATCH /host/properties/{property}/submit-review` |
+| Admin housing review queue | `/admin/properties` |
+| Admin listing review | `/admin/properties/{property}` (approve/reject/request-changes/suspend/reactivate) |
+| Student accommodation reservations | `/student/accommodation-reservations` |
+| Host accommodation reservations | `/host/reservations` |
 | Host inquiries | `/host/inquiries` |
 | Admin dashboard | `/admin` |
 | Admin users | `/admin/users` |

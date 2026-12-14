@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Host;
 use App\Actions\Host\UpdateHousingInquiryStatus;
 use App\Enums\HousingInquiryStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Host\StoreHousingInquiryMessageRequest;
 use App\Http\Requests\Host\UpdateHousingInquiryStatusRequest;
 use App\Models\HousingInquiry;
+use App\Notifications\HousingInquiryMessageReceivedNotification;
 use App\Notifications\HousingInquiryStatusUpdatedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,12 +46,35 @@ class HousingInquiryController extends Controller
     {
         $this->ensureOwnership($request, $inquiry);
 
-        $inquiry->load(['property.hostProfile.user', 'property.images', 'studentProfile.user']);
+        $inquiry->load(['property.hostProfile.user', 'property.images', 'studentProfile.user', 'messages.sender']);
+        $this->ensureInitialMessage($inquiry);
 
         return view('host.inquiries.show', [
             'inquiry' => $inquiry,
             'statuses' => HousingInquiryStatus::hostOptions(),
+            'chatOpen' => $request->boolean('chat'),
         ]);
+    }
+
+    public function storeMessage(
+        StoreHousingInquiryMessageRequest $request,
+        HousingInquiry $inquiry,
+    ): RedirectResponse {
+        $this->ensureOwnership($request, $inquiry);
+
+        $message = $inquiry->messages()->create([
+            'sender_id' => $request->user()->id,
+            'body' => $request->validated('body'),
+        ]);
+
+        $inquiry->loadMissing('studentProfile.user');
+
+        if ($student = $inquiry->studentProfile?->user) {
+            $student->notify(new HousingInquiryMessageReceivedNotification($inquiry, $message));
+        }
+
+        return to_route('host.inquiries.show', ['inquiry' => $inquiry, 'chat' => 1])
+            ->with('status', __('Message sent.'));
     }
 
     public function updateStatus(
@@ -86,5 +111,21 @@ class HousingInquiryController extends Controller
         $inquiry->loadMissing('property.hostProfile');
 
         abort_unless($inquiry->isOwnedByHost($request->user()), 404);
+    }
+
+    private function ensureInitialMessage(HousingInquiry $inquiry): void
+    {
+        $inquiry->loadMissing('messages.sender', 'studentProfile');
+
+        if ($inquiry->messages->isNotEmpty() || blank($inquiry->message)) {
+            return;
+        }
+
+        $inquiry->messages()->create([
+            'sender_id' => $inquiry->studentProfile->user_id,
+            'body' => $inquiry->message,
+        ]);
+
+        $inquiry->load('messages.sender');
     }
 }

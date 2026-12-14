@@ -2,6 +2,7 @@
     $property = $inquiry->property;
     $host = $property->hostProfile->user;
     $cover = $property->images->first();
+    $messages = $inquiry->messages;
 @endphp
 
 <x-layouts.app :title="__('Inquiry for :property', ['property' => $property->title])">
@@ -37,7 +38,7 @@
 
                 @if ($inquiry->status === \App\Enums\HousingInquiryStatus::Accepted)
                     <x-alert type="success" :title="__('Your inquiry was accepted')">
-                        {{ __('The host has accepted your inquiry. They may contact you using the details in your student profile.') }}
+                        {{ __('The host has accepted your inquiry. You can keep chatting here to arrange next steps.') }}
                     </x-alert>
                 @elseif ($inquiry->status === \App\Enums\HousingInquiryStatus::Declined)
                     <x-alert type="warning" :title="__('This room is not available for your dates')">
@@ -45,21 +46,18 @@
                     </x-alert>
                 @elseif ($inquiry->status === \App\Enums\HousingInquiryStatus::Withdrawn)
                     <x-alert type="info" :title="__('You withdrew this inquiry')">
-                        {{ __('The host can still see the inquiry history, but you are no longer waiting for a reply.') }}
+                        {{ __('The host can still see the conversation history, but you are no longer waiting for a reply.') }}
                     </x-alert>
                 @endif
 
-                <x-card :title="__('Your message')" :description="__('The note you sent to the host.')">
-                    <div class="whitespace-pre-line text-sm leading-7 text-ink-muted">{{ $inquiry->message }}</div>
-                </x-card>
-
-                <x-card :title="__('Host response')" :description="__('The host updates this when they review your inquiry.')">
-                    @if ($inquiry->host_response)
-                        <div class="whitespace-pre-line text-sm leading-7 text-ink-muted">{{ $inquiry->host_response }}</div>
-                    @else
-                        <p class="text-sm leading-6 text-ink-muted">{{ __('No response yet. Hosts are notified when you send an inquiry.') }}</p>
-                    @endif
-                </x-card>
+                <x-inquiry-chat-modal
+                    :messages="$messages"
+                    :action="route('student.housing-inquiries.messages.store', $inquiry)"
+                    :title="$property->title"
+                    :subtitle="__('Chat with :name', ['name' => $host->name])"
+                    :current-user-id="auth()->id()"
+                    :open="$chatOpen || $errors->has('body')"
+                />
 
                 <x-card :title="__('Inquiry details')">
                     <dl class="grid gap-4 text-sm sm:grid-cols-2">

@@ -1,6 +1,8 @@
 @php
     $host = $property->hostProfile->user;
     $amenityLabels = config('livwork.property_amenities');
+    $safetyLabels = config('livwork.property_safety_features');
+    $policyOptions = config('livwork.property_policy_options');
     $cover = $property->images->first();
     $imageCount = $property->images->count();
     $visibleImages = $property->images->take(5);
@@ -15,6 +17,10 @@
             <span aria-hidden="true">&larr;</span>
             {{ __('Back to housing') }}
         </a>
+
+        @if ($preview ?? false)
+            <x-alert type="info" class="mt-4">{{ __('This is a preview of your listing as students will see it. It is not public yet.') }}</x-alert>
+        @endif
 
         @if ($property->images->isNotEmpty())
             <div
@@ -144,7 +150,7 @@
                 <div class="rounded-2xl border border-line bg-panel p-6 shadow-card sm:p-8">
                     <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
                         <div>
-                            <p class="text-sm font-medium text-ink-muted">{{ collect([$property->address_area, $property->city, $property->country])->filter()->join(', ') }}</p>
+                            <p class="text-sm font-medium text-ink-muted">{{ collect([$property->address_public ? $property->address_line : null, $property->address_area, $property->city, $property->country])->filter()->join(', ') }}</p>
                             <h1 class="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{{ $property->title }}</h1>
                             <p class="mt-3 text-sm text-ink-muted">{{ __('Hosted by :host', ['host' => $host->name]) }}</p>
                         </div>
@@ -155,6 +161,12 @@
                     <p class="mt-6 text-base leading-7 text-ink-muted">{{ $property->summary }}</p>
 
                     <div class="mt-6 flex flex-wrap gap-2">
+                        @if ($property->accommodation_category)
+                            <x-badge variant="violet">{{ $property->accommodation_category->label() }}</x-badge>
+                        @endif
+                        @if ($property->isProtectionEligible())
+                            <x-badge variant="violet">{{ __('Eligible for protected reservations') }}</x-badge>
+                        @endif
                         <x-badge variant="brand">{{ $property->room_type->label() }}</x-badge>
                         <x-badge>{{ $property->property_type->label() }}</x-badge>
                         @if ($property->bills_included)
@@ -183,6 +195,74 @@
                         <div class="whitespace-pre-line text-sm leading-7 text-ink-muted">{{ $property->house_rules }}</div>
                     </x-card>
                 @endif
+
+                @php
+                    $livingRows = array_filter([
+                        __('Current residents') => $property->current_residents !== null ? trans_choice(':count resident|:count residents', $property->current_residents) : null,
+                        __('Owner lives here') => $property->owner_lives_on_property !== null ? ($property->owner_lives_on_property ? __('Yes') : __('No')) : null,
+                        __('Shared living room') => $property->shared_living_room !== null ? ($property->shared_living_room ? __('Yes') : __('No')) : null,
+                        __('Guest policy') => $policyOptions['guest_policy'][$property->guest_policy] ?? null,
+                        __('Overnight guests') => $policyOptions['overnight_guest_policy'][$property->overnight_guest_policy] ?? null,
+                        __('Smoking policy') => $policyOptions['smoking_policy'][$property->smoking_policy] ?? null,
+                        __('Pet policy') => $policyOptions['pet_policy'][$property->pet_policy] ?? null,
+                        __('Alcohol policy') => $policyOptions['alcohol_policy'][$property->alcohol_policy] ?? null,
+                        __('Cleaning') => $policyOptions['cleaning_responsibility'][$property->cleaning_responsibility] ?? null,
+                        __('Cleaning frequency') => $policyOptions['cleaning_frequency'][$property->cleaning_frequency] ?? null,
+                        __('Quiet hours') => $property->quiet_hours,
+                    ]);
+                @endphp
+
+                @if ($livingRows !== [])
+                    <x-card :title="__('Living arrangements')">
+                        <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                            @foreach ($livingRows as $label => $value)
+                                <div>
+                                    <dt class="text-ink-muted">{{ $label }}</dt>
+                                    <dd class="mt-0.5 font-medium text-ink">{{ $value }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    </x-card>
+                @endif
+
+                @if (! empty($property->safety_features) || $property->emergency_contact_available !== null)
+                    <x-card :title="__('Safety and accessibility')">
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ($property->safety_features ?? [] as $feature)
+                                <x-badge>{{ __($safetyLabels[$feature] ?? $feature) }}</x-badge>
+                            @endforeach
+                            @if ($property->emergency_contact_available)
+                                <x-badge variant="success">{{ __('Emergency contact available') }}</x-badge>
+                            @endif
+                        </div>
+                        <p class="mt-3 text-xs leading-5 text-ink-muted">{{ __('Owner-declared features, not independently verified by LivWork.') }}</p>
+                    </x-card>
+                @endif
+
+                @if ($property->accepts_reservations)
+                    <x-card :title="__('Reservations and arrival')">
+                        <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                            @if ($property->check_in_time)
+                                <div><dt class="text-ink-muted">{{ __('Check-in from') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ substr((string) $property->check_in_time, 0, 5) }}</dd></div>
+                            @endif
+                            @if ($property->latest_check_in_time)
+                                <div><dt class="text-ink-muted">{{ __('Latest check-in') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ substr((string) $property->latest_check_in_time, 0, 5) }}</dd></div>
+                            @endif
+                            @if ($property->check_out_time)
+                                <div><dt class="text-ink-muted">{{ __('Check-out by') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ substr((string) $property->check_out_time, 0, 5) }}</dd></div>
+                            @endif
+                            @if ($property->cancellation_policy)
+                                <div><dt class="text-ink-muted">{{ __('Cancellation policy') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ $property->cancellation_policy->label() }} — {{ $property->cancellation_policy->description() }}</dd></div>
+                            @endif
+                            @if ($property->key_collection_arrangement)
+                                <div><dt class="text-ink-muted">{{ __('Key collection') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ $property->key_collection_arrangement }}</dd></div>
+                            @endif
+                            @if ($property->manager_available_on_arrival !== null)
+                                <div><dt class="text-ink-muted">{{ __('Host available at arrival') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ $property->manager_available_on_arrival ? __('Yes') : __('By arrangement') }}</dd></div>
+                            @endif
+                        </dl>
+                    </x-card>
+                @endif
             </div>
 
             <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
@@ -205,7 +285,77 @@
                             <dt class="text-ink-muted">{{ __('Minimum stay') }}</dt>
                             <dd class="text-right font-medium text-ink">{{ trans_choice(':count month|:count months', $property->minimum_stay_months) }}</dd>
                         </div>
+
+                        @if ($property->weekly_rent !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Weekly rent') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->moneyLabel($property->weekly_rent) }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->daily_rent !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Daily rent') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->moneyLabel($property->daily_rent) }}</dd>
+                            </div>
+                        @endif
+
+                        @if (! $property->bills_included && $property->utilities_amount !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Utilities (monthly)') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->moneyLabel($property->utilities_amount) }}</dd>
+                            </div>
+                        @endif
+
+                        @if (! $property->bills_included && $property->internet_amount !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Internet (monthly)') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->moneyLabel($property->internet_amount) }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->cleaning_amount !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Cleaning fee (one-time)') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->moneyLabel($property->cleaning_amount) }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->other_fees_amount !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ $property->other_fees_label ?: __('Other fees (one-time)') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->moneyLabel($property->other_fees_amount) }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->maximum_stay_months !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Maximum stay') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ trans_choice(':count month|:count months', $property->maximum_stay_months) }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->available_until)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Available until') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->available_until->format('j M Y') }}</dd>
+                            </div>
+                        @endif
                     </dl>
+
+                    @if (count($property->moveInEstimate()) > 1)
+                        <div class="mt-5 border-t border-line pt-5">
+                            <p class="text-sm font-medium text-ink">{{ __('Estimated move-in cost') }}</p>
+                            <dl class="mt-2 space-y-2 text-sm text-ink-muted">
+                                @foreach ($property->moveInEstimate() as $key => $amount)
+                                    <div class="flex items-start justify-between gap-4">
+                                        <dt>{{ match ($key) { 'first_month' => __('First month rent (recurring)'), 'deposit' => __('Refundable deposit'), 'cleaning' => __('Cleaning (one-time, non-refundable)'), default => __('Other fees (one-time, non-refundable)') } }}</dt>
+                                        <dd class="font-medium text-ink">{{ $property->moneyLabel($amount) }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </div>
+                    @endif
                 </x-card>
 
                 <x-card :title="__('Room details')">
@@ -239,27 +389,87 @@
                             <dt class="text-ink-muted">{{ __('Maximum guests') }}</dt>
                             <dd class="text-right font-medium text-ink">{{ $property->max_guests }}</dd>
                         </div>
+
+                        @if ($property->accommodation_category)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Accommodation category') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->accommodation_category->label() }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->available_rooms !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Available rooms') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->available_rooms }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->furnishing_status)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Furnishing') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->furnishing_status->label() }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->bed_type)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Bed type') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->bed_type }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->people_sharing_room !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('People sharing the room') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->people_sharing_room }}</dd>
+                            </div>
+                        @endif
+
+                        @foreach ([__('Bathroom') => $property->bathroom_arrangement, __('Kitchen') => $property->kitchen_arrangement, __('Entrance') => $property->entrance_arrangement] as $arrangementLabel => $arrangement)
+                            @if ($arrangement)
+                                <div class="flex items-start justify-between gap-4">
+                                    <dt class="text-ink-muted">{{ $arrangementLabel }}</dt>
+                                    <dd class="text-right font-medium text-ink">{{ $arrangement->label() }}</dd>
+                                </div>
+                            @endif
+                        @endforeach
+
+                        @if ($property->has_storage !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Storage') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ $property->has_storage ? __('Available') : __('Not available') }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($property->internet_speed_mbps !== null)
+                            <div class="flex items-start justify-between gap-4">
+                                <dt class="text-ink-muted">{{ __('Internet speed') }}</dt>
+                                <dd class="text-right font-medium text-ink">{{ __(':speed Mbps', ['speed' => $property->internet_speed_mbps]) }}</dd>
+                            </div>
+                        @endif
                     </dl>
                 </x-card>
 
-                @if ($property->google_maps_url)
+                @if ($property->google_maps_url || ($property->address_public && $property->address_line))
                     <x-card :title="__('Location')">
                         <p class="flex items-center gap-1.5 text-sm text-ink-muted">
                             <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                                 <path d="M10 17.5s5.5-4.7 5.5-9a5.5 5.5 0 1 0-11 0c0 4.3 5.5 9 5.5 9Z" />
                                 <circle cx="10" cy="8.5" r="1.8" />
                             </svg>
-                            {{ collect([$property->address_area, $property->city, $property->country])->filter()->join(', ') }}
+                            {{ collect([$property->address_public ? $property->address_line : null, $property->address_public ? $property->postal_code : null, $property->address_area, $property->city, $property->country])->filter()->join(', ') }}
                         </p>
 
-                        <div class="mt-4">
-                            <x-button :href="$property->google_maps_url" target="_blank" rel="noopener" class="w-full">
-                                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                                    <path d="M8 3.5H3.5V16.5H16.5V12M10.5 3.5h6v6M16 4 8.5 11.5" stroke-linecap="round" stroke-linejoin="round" />
-                                </svg>
-                                {{ __('View on Google Maps') }}
-                            </x-button>
-                        </div>
+                        @if ($property->google_maps_url)
+                            <div class="mt-4">
+                                <x-button :href="$property->google_maps_url" target="_blank" rel="noopener" class="w-full">
+                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                        <path d="M8 3.5H3.5V16.5H16.5V12M10.5 3.5h6v6M16 4 8.5 11.5" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                    {{ __('View on Google Maps') }}
+                                </x-button>
+                            </div>
+                        @endif
                     </x-card>
                 @endif
 
@@ -288,6 +498,45 @@
                         </div>
                     @endif
                 </x-card>
+
+                @if ($property->accepts_reservations && ! ($preview ?? false))
+                    <x-card :title="__('Reserve this home')">
+                        @guest
+                            <p class="text-sm leading-6 text-ink-muted">{{ __('Log in or create a student account to request these dates. The host confirms availability before anything is reserved.') }}</p>
+                            <div class="mt-4 flex flex-col gap-2">
+                                <x-button :href="route('login')" class="w-full">{{ __('Log in') }}</x-button>
+                                <x-button :href="route('register')" variant="secondary" class="w-full">{{ __('Create account') }}</x-button>
+                            </div>
+                        @else
+                            @if (auth()->user()->isStudent())
+                                @if ($reservation ?? null)
+                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel-strong/40 px-4 py-3">
+                                        <span class="text-sm text-ink-muted">{{ __('Your reservation') }}</span>
+                                        <x-badge :variant="$reservation->status->badgeVariant()">{{ $reservation->status->label() }}</x-badge>
+                                    </div>
+                                    <p class="mt-3 text-sm leading-6 text-ink-muted">{{ __(':from to :to · :guests guest(s)', ['from' => $reservation->check_in->format('j M Y'), 'to' => $reservation->check_out->format('j M Y'), 'guests' => $reservation->guests]) }}</p>
+                                    <div class="mt-4">
+                                        <x-button :href="route('student.accommodation-reservations.show', $reservation)" variant="secondary" class="w-full">{{ __('View reservation') }}</x-button>
+                                    </div>
+                                @else
+                                    <p class="text-sm leading-6 text-ink-muted">{{ __('Request these dates and the host will confirm that the room is reserved for you. Minimum stay: :count month(s).', ['count' => $property->minimum_stay_months]) }}</p>
+                                    <form method="POST" action="{{ route('student.accommodation-reservations.store', $property) }}" class="mt-4 space-y-4">
+                                        @csrf
+                                        <div class="grid gap-4 sm:grid-cols-2">
+                                            <x-input name="check_in" type="date" :label="__('Check-in')" :value="$property->available_from->format('Y-m-d')" required />
+                                            <x-input name="check_out" type="date" :label="__('Check-out')" :value="$property->available_from->copy()->addMonths(max(1, $property->minimum_stay_months))->format('Y-m-d')" required />
+                                        </div>
+                                        <x-input name="guests" type="number" :label="__('Guests')" value="1" min="1" :max="min(10, max(1, $property->max_guests))" required />
+                                        <x-textarea name="message" :label="__('Message to host (optional)')" :rows="3" maxlength="2000" />
+                                        <x-button type="submit" class="w-full">{{ __('Request reservation') }}</x-button>
+                                    </form>
+                                @endif
+                            @else
+                                <x-alert type="info">{{ __('Only student accounts can request reservations.') }}</x-alert>
+                            @endif
+                        @endguest
+                    </x-card>
+                @endif
 
                 <x-card :title="__('Enquire about this room')">
                     @guest

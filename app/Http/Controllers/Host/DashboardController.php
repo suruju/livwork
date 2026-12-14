@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Host;
 
+use App\Enums\AccommodationReservationStatus;
 use App\Enums\HousingInquiryStatus;
 use App\Enums\PropertyStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AccommodationReservation;
 use App\Models\HousingInquiry;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -34,6 +36,10 @@ class DashboardController extends Controller
                     HousingInquiryStatus::Pending->value,
                     HousingInquiryStatus::Reviewing->value,
                 ])
+                ->count(),
+            'pendingReservationCount' => AccommodationReservation::query()
+                ->whereHas('property', fn ($query) => $query->where('host_profile_id', $hostProfile->id))
+                ->where('status', AccommodationReservationStatus::Pending->value)
                 ->count(),
             'recentInquiries' => $inquiryQuery
                 ->with(['property', 'studentProfile.user'])

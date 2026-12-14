@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\PropertyStatus;
+use App\Enums\UserRole;
 use App\Models\HostProfile;
 use App\Models\Property;
 use App\Models\PropertyImage;
@@ -33,7 +34,7 @@ class HostPropertyTest extends TestCase
             ->get(route('host.properties.create'))
             ->assertOk()
             ->assertSee('Add a property')
-            ->assertSee('Amenities and house rules');
+            ->assertSee('Amenities and facilities');
     }
 
     public function test_host_listings_actions_are_icon_buttons_with_labels(): void
@@ -48,7 +49,7 @@ class HostPropertyTest extends TestCase
             ->assertSee('aria-label="'.__('View').'"', false)
             ->assertSee('aria-label="'.__('Edit').'"', false)
             ->assertSee('aria-label="'.__('Close').'"', false)
-            ->assertSee('aria-label="'.__('Publish').'"', false)
+            ->assertSee('aria-label="'.__('Submit for review').'"', false)
             ->assertSee('aria-label="'.__('Delete').'"', false);
     }
 
@@ -136,21 +137,38 @@ class HostPropertyTest extends TestCase
         $this->assertSame('Protected title', $property->fresh()->title);
     }
 
-    public function test_verified_host_can_publish_and_close_a_property(): void
+    public function test_verified_host_submits_for_review_admin_approves_then_host_can_close(): void
     {
         $host = $this->host();
-        $property = $this->propertyFor($host);
+        $property = $this->propertyFor($host, ['accommodation_category' => 'private_room_shared_property']);
+        PropertyImage::factory()->for($property)->create(['sort_order' => 1]);
 
+        // Submitting does not publish: the listing stays hidden until an admin approves.
         $this->actingAs($host)
-            ->patch(route('host.properties.publish', $property))
+            ->patch(route('host.properties.submitReview', $property))
             ->assertRedirect()
-            ->assertSessionHas('status', 'Property published.');
+            ->assertSessionHas('status', 'Listing submitted for review. An admin will check it before it appears publicly.');
 
         $property->refresh();
+        $this->assertSame(PropertyStatus::PendingReview, $property->status);
+        $this->assertNotNull($property->submitted_at);
 
+        $this->get(route('housing.show', $property))->assertNotFound();
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.properties.approve', $property))
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Property approved and published.');
+
+        $property->refresh();
         $this->assertSame(PropertyStatus::Published, $property->status);
         $this->assertNotNull($property->published_at);
         $this->assertNull($property->closed_at);
+        $this->assertSame($admin->id, $property->reviewed_by);
+
+        $this->get(route('housing.show', $property))->assertOk();
 
         $this->actingAs($host)
             ->patch(route('host.properties.close', $property))
@@ -161,6 +179,100 @@ class HostPropertyTest extends TestCase
 
         $this->assertSame(PropertyStatus::Closed, $property->status);
         $this->assertNotNull($property->closed_at);
+    }
+
+    public function test_submit_for_review_is_blocked_when_required_information_is_missing(): void
+    {
+        $host = $this->host();
+        $property = $this->propertyFor($host);
+
+        $this->actingAs($host)
+            ->patch(route('host.properties.submitReview', $property))
+            ->assertRedirect()
+            ->assertSessionHasErrors('completeness');
+
+        $this->assertSame(PropertyStatus::Draft, $property->fresh()->status);
+    }
+
+    public function test_advance_booking_and_reservation_settings_are_conditionally_required(): void
+    {
+        $host = $this->host();
+
+        $this->actingAs($host)
+            ->post(route('host.properties.store'), $this->propertyPayload(['advance_booking_allowed' => 1]))
+            ->assertSessionHasErrors('max_advance_booking_months');
+
+        $this->actingAs($host)
+            ->post(route('host.properties.store'), $this->propertyPayload(['accepts_reservations' => 1]))
+            ->assertSessionHasErrors(['cancellation_policy', 'check_in_time', 'check_out_time', 'max_advance_reservation_months']);
+
+        $this->assertDatabaseCount('properties', 0);
+    }
+
+    public function test_host_can_set_a_photo_as_cover_and_preview_the_listing(): void
+    {
+        $host = $this->host();
+        $property = $this->propertyFor($host);
+        $first = PropertyImage::factory()->for($property)->create(['sort_order' => 1]);
+        $second = PropertyImage::factory()->for($property)->create(['sort_order' => 2]);
+
+        $this->actingAs($host)
+            ->patch(route('host.properties.photos.cover', [$property, $second]))
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Property cover photo updated.');
+
+        $this->assertSame($second->id, $property->fresh()->images->first()->id);
+        $this->assertSame($first->id, $property->fresh()->images->last()->id);
+
+        $this->actingAs($host)
+            ->get(route('host.properties.preview', $property))
+            ->assertOk()
+            ->assertSee('preview of your listing as students will see it')
+            ->assertSee($property->title);
+
+        $otherHost = $this->host();
+        $this->actingAs($otherHost)
+            ->get(route('host.properties.preview', $property))
+            ->assertNotFound();
+    }
+
+    public function test_public_listing_shows_new_fields_but_keeps_private_address_hidden(): void
+    {
+        $host = $this->host();
+        $property = $this->propertyFor($host, [
+            'status' => PropertyStatus::Published,
+            'currency' => 'GBP',
+            'accommodation_category' => 'entire_apartment',
+            'weekly_rent' => 200,
+            'cleaning_amount' => 50,
+            'address_line' => '12 Secret Street',
+            'address_public' => false,
+            'latitude' => 53.4808000,
+            'furnishing_status' => 'furnished',
+            'safety_features' => ['smoke_alarm'],
+            'accepts_reservations' => true,
+            'cancellation_policy' => 'flexible',
+            'check_in_time' => '14:00:00',
+            'check_out_time' => '10:00:00',
+        ]);
+
+        $this->get(route('housing.show', $property))
+            ->assertOk()
+            ->assertSee('Entire apartment')
+            ->assertSee('£200')
+            ->assertSee('Furnished')
+            ->assertSee('Smoke alarm')
+            ->assertSee('Owner-declared features, not independently verified')
+            ->assertSee('Check-in from')
+            ->assertSee('Free cancellation until a few days before arrival.')
+            ->assertDontSee('12 Secret Street')
+            ->assertDontSee('53.4808');
+
+        $property->update(['address_public' => true]);
+
+        $this->get(route('housing.show', $property))
+            ->assertOk()
+            ->assertSee('12 Secret Street');
     }
 
     public function test_verified_host_can_delete_their_own_property_and_photos(): void

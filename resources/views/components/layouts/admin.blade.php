@@ -116,6 +116,19 @@
                     </a>
                     @endif
 
+                    @if (auth()->user()?->canAccessAdminSegment('housing'))
+                    <a href="{{ route('admin.properties.index') }}" @class([
+                        'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                        'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.properties.*'),
+                        'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.properties.*'),
+                    ]) @if (request()->routeIs('admin.properties.*')) aria-current="page" @endif>
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M3.5 9 10 3.5 16.5 9v7h-13V9ZM10 16.5v-5" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        {{ __('Housing listings') }}
+                    </a>
+                    @endif
+
                     @if (auth()->user()?->canAccessAdminSegment('pages'))
                     <a href="{{ route('admin.pages.index') }}" @class([
                         'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',

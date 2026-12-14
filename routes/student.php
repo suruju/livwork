@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Student\AccommodationReservationController;
 use App\Http\Controllers\Student\ApplicationController;
 use App\Http\Controllers\Student\AppointmentController;
 use App\Http\Controllers\Student\DashboardController;
@@ -49,7 +50,13 @@ Route::middleware(['auth', 'role:student'])
         Route::get('/housing-inquiries', [HousingInquiryController::class, 'index'])->name('housing-inquiries.index');
         Route::get('/housing-inquiries/{inquiry}', [HousingInquiryController::class, 'show'])->name('housing-inquiries.show');
         Route::post('/housing-inquiries/{property}', [HousingInquiryController::class, 'store'])->name('housing-inquiries.store');
+        Route::post('/housing-inquiries/{inquiry}/messages', [HousingInquiryController::class, 'storeMessage'])->name('housing-inquiries.messages.store');
         Route::patch('/housing-inquiries/{inquiry}/withdraw', [HousingInquiryController::class, 'withdraw'])->name('housing-inquiries.withdraw');
+
+        Route::get('/accommodation-reservations', [AccommodationReservationController::class, 'index'])->name('accommodation-reservations.index');
+        Route::get('/accommodation-reservations/{reservation}', [AccommodationReservationController::class, 'show'])->name('accommodation-reservations.show');
+        Route::post('/accommodation-reservations/{property}', [AccommodationReservationController::class, 'store'])->name('accommodation-reservations.store');
+        Route::patch('/accommodation-reservations/{reservation}/cancel', [AccommodationReservationController::class, 'cancel'])->name('accommodation-reservations.cancel');
 
         Route::post('/experiences', [ExperienceController::class, 'store'])->name('experiences.store');
         Route::put('/experiences/{experience}', [ExperienceController::class, 'update'])->name('experiences.update');

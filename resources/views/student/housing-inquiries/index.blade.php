@@ -8,6 +8,7 @@
             </div>
 
             <div class="flex flex-wrap gap-2">
+                <x-button :href="route('student.accommodation-reservations.index')" variant="secondary">{{ __('My reservations') }}</x-button>
                 <x-button :href="route('student.dashboard')" variant="secondary">{{ __('Dashboard') }}</x-button>
                 <x-button :href="route('housing.index')">{{ __('Browse housing') }}</x-button>
             </div>

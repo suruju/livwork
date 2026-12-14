@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PropertyType;
 use App\Enums\RoomType;
+use App\Models\AccommodationReservation;
 use App\Models\HousingInquiry;
 use App\Models\Property;
 use Illuminate\Http\Request;
@@ -50,17 +51,26 @@ class PropertyBoardController extends Controller
         $property->load(['hostProfile.user', 'images']);
 
         $inquiry = null;
+        $reservation = null;
 
         if ($request->user()?->isStudent()) {
             $inquiry = HousingInquiry::query()
                 ->where('property_id', $property->id)
                 ->whereHas('studentProfile', fn ($query) => $query->where('user_id', $request->user()->id))
                 ->first();
+
+            $reservation = AccommodationReservation::query()
+                ->where('property_id', $property->id)
+                ->where('user_id', $request->user()->id)
+                ->whereIn('status', ['pending', 'confirmed'])
+                ->latest('id')
+                ->first();
         }
 
         return view('housing.show', [
             'property' => $property,
             'inquiry' => $inquiry,
+            'reservation' => $reservation,
         ]);
     }
 }

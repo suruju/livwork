@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Student;
 use App\Actions\Student\SubmitHousingInquiry;
 use App\Actions\Student\WithdrawHousingInquiry;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Student\StoreHousingInquiryMessageRequest;
 use App\Http\Requests\Student\StoreHousingInquiryRequest;
 use App\Models\HousingInquiry;
 use App\Models\Property;
+use App\Notifications\HousingInquiryMessageReceivedNotification;
 use App\Notifications\HousingInquiryReceivedNotification;
 use App\Notifications\HousingInquiryStatusUpdatedNotification;
 use Illuminate\Http\RedirectResponse;
@@ -34,10 +36,12 @@ class HousingInquiryController extends Controller
     {
         $this->ensureOwnership($request, $inquiry);
 
-        $inquiry->load(['property.hostProfile.user', 'property.images']);
+        $inquiry->load(['property.hostProfile.user', 'property.images', 'messages.sender', 'studentProfile.user']);
+        $this->ensureInitialMessage($inquiry);
 
         return view('student.housing-inquiries.show', [
             'inquiry' => $inquiry,
+            'chatOpen' => $request->boolean('chat'),
         ]);
     }
 
@@ -73,6 +77,27 @@ class HousingInquiryController extends Controller
             ->with('status', $message);
     }
 
+    public function storeMessage(
+        StoreHousingInquiryMessageRequest $request,
+        HousingInquiry $inquiry,
+    ): RedirectResponse {
+        $this->ensureOwnership($request, $inquiry);
+
+        $message = $inquiry->messages()->create([
+            'sender_id' => $request->user()->id,
+            'body' => $request->validated('body'),
+        ]);
+
+        $inquiry->loadMissing('property.hostProfile.user');
+
+        if ($host = $inquiry->property?->hostProfile?->user) {
+            $host->notify(new HousingInquiryMessageReceivedNotification($inquiry, $message));
+        }
+
+        return to_route('student.housing-inquiries.show', ['inquiry' => $inquiry, 'chat' => 1])
+            ->with('status', __('Message sent.'));
+    }
+
     public function withdraw(
         Request $request,
         HousingInquiry $inquiry,
@@ -98,5 +123,19 @@ class HousingInquiryController extends Controller
         $inquiry->loadMissing('studentProfile');
 
         abort_unless($inquiry->isOwnedByStudent($request->user()), 404);
+    }
+
+    private function ensureInitialMessage(HousingInquiry $inquiry): void
+    {
+        if ($inquiry->messages->isNotEmpty() || blank($inquiry->message)) {
+            return;
+        }
+
+        $inquiry->messages()->create([
+            'sender_id' => $inquiry->studentProfile->user_id,
+            'body' => $inquiry->message,
+        ]);
+
+        $inquiry->load('messages.sender');
     }
 }

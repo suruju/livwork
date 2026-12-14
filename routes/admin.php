@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GoogleLoginController;
 use App\Http\Controllers\Admin\MeetingRequestController;
 use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\RoleManagementController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -59,6 +60,19 @@ Route::middleware(['auth', 'role:admin'])
             Route::patch('/meeting-requests/{meetingRequest}/schedule', [MeetingRequestController::class, 'schedule'])->name('meeting-requests.schedule');
             Route::patch('/meeting-requests/{meetingRequest}/decline', [MeetingRequestController::class, 'decline'])->name('meeting-requests.decline');
             Route::patch('/meeting-requests/{meetingRequest}/reopen', [MeetingRequestController::class, 'reopen'])->name('meeting-requests.reopen');
+        });
+
+        Route::middleware('admin.segment:housing,view')->group(function () {
+            Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
+            Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
+        });
+
+        Route::middleware('admin.segment:housing,manage')->group(function () {
+            Route::patch('/properties/{property}/approve', [PropertyController::class, 'approve'])->name('properties.approve');
+            Route::patch('/properties/{property}/reject', [PropertyController::class, 'reject'])->name('properties.reject');
+            Route::patch('/properties/{property}/request-changes', [PropertyController::class, 'requestChanges'])->name('properties.requestChanges');
+            Route::patch('/properties/{property}/suspend', [PropertyController::class, 'suspend'])->name('properties.suspend');
+            Route::patch('/properties/{property}/reactivate', [PropertyController::class, 'reactivate'])->name('properties.reactivate');
         });
 
         Route::middleware('admin.segment:pages,view')->group(function () {

@@ -15,6 +15,7 @@
 
                 <div class="flex flex-wrap gap-2">
                     <x-button :href="route('host.inquiries.index')" variant="secondary">{{ __('Inquiries') }}</x-button>
+                    <x-button :href="route('host.reservations.index')" variant="secondary">{{ __('Reservations') }}</x-button>
                     <x-button :href="route('host.profile.edit')" variant="secondary">{{ __('Host profile') }}</x-button>
                     <x-button :href="route('host.properties.create')">{{ __('Add property') }}</x-button>
                 </div>
@@ -33,7 +34,7 @@
                 </x-alert>
             @endif
 
-            <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 <x-stat-card :label="__('Live listings')" :value="$liveCount" :description="__('Visible on the public housing board')">
                     <x-slot:icon>
                         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -47,6 +48,14 @@
                     <x-slot:icon>
                         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                             <path d="M4 4.5h12v8H8.5L5 15.5v-3H4v-8Z" stroke-linejoin="round" />
+                        </svg>
+                    </x-slot:icon>
+                </x-stat-card>
+
+                <x-stat-card :href="route('host.reservations.index')" :label="__('Pending reservations')" :value="$pendingReservationCount" :description="__('Requests waiting for your reply')">
+                    <x-slot:icon>
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M4 5h12v11H4V5ZM4 8h12M7 3.5v3M13 3.5v3" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </x-slot:icon>
                 </x-stat-card>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Host\AccommodationReservationController;
 use App\Http\Controllers\Host\DashboardController;
 use App\Http\Controllers\Host\HousingInquiryController;
 use App\Http\Controllers\Host\ProfileController;
@@ -21,17 +22,25 @@ Route::middleware(['auth', 'host'])
 
         Route::get('/inquiries', [HousingInquiryController::class, 'index'])->name('inquiries.index');
         Route::get('/inquiries/{inquiry}', [HousingInquiryController::class, 'show'])->name('inquiries.show');
+        Route::post('/inquiries/{inquiry}/messages', [HousingInquiryController::class, 'storeMessage'])->name('inquiries.messages.store');
         Route::patch('/inquiries/{inquiry}/status', [HousingInquiryController::class, 'updateStatus'])->name('inquiries.status');
+
+        Route::get('/reservations', [AccommodationReservationController::class, 'index'])->name('reservations.index');
+        Route::get('/reservations/{reservation}', [AccommodationReservationController::class, 'show'])->name('reservations.show');
+        Route::patch('/reservations/{reservation}/confirm', [AccommodationReservationController::class, 'confirm'])->name('reservations.confirm');
+        Route::patch('/reservations/{reservation}/decline', [AccommodationReservationController::class, 'decline'])->name('reservations.decline');
 
         Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/create', [PropertyController::class, 'create'])->name('properties.create');
         Route::post('/properties', [PropertyController::class, 'store'])->name('properties.store');
         Route::get('/properties/{property}/edit', [PropertyController::class, 'edit'])->name('properties.edit');
         Route::put('/properties/{property}', [PropertyController::class, 'update'])->name('properties.update');
-        Route::patch('/properties/{property}/publish', [PropertyController::class, 'publish'])->name('properties.publish');
+        Route::get('/properties/{property}/preview', [PropertyController::class, 'preview'])->name('properties.preview');
+        Route::patch('/properties/{property}/submit-review', [PropertyController::class, 'submitReview'])->name('properties.submitReview');
         Route::patch('/properties/{property}/close', [PropertyController::class, 'close'])->name('properties.close');
         Route::delete('/properties/{property}', [PropertyController::class, 'destroy'])->name('properties.destroy');
 
         Route::post('/properties/{property}/photos', [PropertyImageController::class, 'store'])->name('properties.photos.store');
+        Route::patch('/properties/{property}/photos/{image}/cover', [PropertyImageController::class, 'setCover'])->name('properties.photos.cover');
         Route::delete('/properties/{property}/photos/{image}', [PropertyImageController::class, 'destroy'])->name('properties.photos.destroy');
     });

@@ -111,11 +111,11 @@
                                                 </svg>
                                             </button>
                                         </form>
-                                    @else
-                                        <form method="POST" action="{{ route('host.properties.publish', $property) }}">
+                                    @elseif (in_array($property->status, [\App\Enums\PropertyStatus::Draft, \App\Enums\PropertyStatus::Rejected, \App\Enums\PropertyStatus::ChangesRequested, \App\Enums\PropertyStatus::Closed], true))
+                                        <form method="POST" action="{{ route('host.properties.submitReview', $property) }}">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-panel" title="{{ __('Publish') }}" aria-label="{{ __('Publish') }}">
+                                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-panel" title="{{ __('Submit for review') }}" aria-label="{{ __('Submit for review') }}">
                                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5v-9m0 0-3 3m3-3 3 3M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                                                 </svg>

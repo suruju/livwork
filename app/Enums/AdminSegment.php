@@ -9,6 +9,7 @@ enum AdminSegment: string
     case Billing = 'billing';
     case Refunds = 'refunds';
     case MeetingRequests = 'meeting_requests';
+    case Housing = 'housing';
     case Pages = 'pages';
     case GoogleLogin = 'google_login';
     case Settings = 'settings';
@@ -22,6 +23,7 @@ enum AdminSegment: string
             self::Billing => __('Billing'),
             self::Refunds => __('Refunds'),
             self::MeetingRequests => __('Meeting requests'),
+            self::Housing => __('Housing listings'),
             self::Pages => __('Pages'),
             self::GoogleLogin => __('Google Login'),
             self::Settings => __('Settings'),
@@ -40,6 +42,7 @@ enum AdminSegment: string
             self::Billing => route('admin.billing.index', ['segment' => 'vacancy']),
             self::Refunds => route('admin.refunds.index', ['segment' => 'pending']),
             self::MeetingRequests => route('admin.meeting-requests.index'),
+            self::Housing => route('admin.properties.index'),
             self::Pages => route('admin.pages.index'),
             self::GoogleLogin => route('admin.services.google-login.edit'),
             self::Settings => route('admin.settings.edit'),
