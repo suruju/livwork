@@ -62,6 +62,12 @@ return [
         ],
     ],
 
+    'accommodation_reserve' => [
+        'amount_minor' => (int) env('LivWork_ACCOMMODATION_RESERVE_AMOUNT', 10000),
+        'refundable_minor' => (int) env('LivWork_ACCOMMODATION_RESERVE_REFUNDABLE', 6500),
+        'currency' => env('LivWork_ACCOMMODATION_RESERVE_CURRENCY', 'USD'),
+    ],
+
     'location_autocomplete' => [
         'default_provider' => 'photon',
         'photon_url' => 'https://photon.komoot.io',

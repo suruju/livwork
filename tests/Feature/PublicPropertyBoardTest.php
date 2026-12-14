@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Property;
+use App\Models\PropertyImage;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
@@ -99,6 +100,64 @@ class PublicPropertyBoardTest extends TestCase
             ->assertOk()
             ->assertSee('Leeds city room')
             ->assertDontSee('Bristol city room');
+    }
+
+    public function test_property_with_two_photos_shows_gallery_and_photo_count(): void
+    {
+        $property = Property::factory()->published()->create(['title' => 'Two photo home']);
+        $first = PropertyImage::factory()->for($property)->create([
+            'path' => 'property-images/'.$property->id.'/one.jpg',
+            'sort_order' => 1,
+        ]);
+        $second = PropertyImage::factory()->for($property)->create([
+            'path' => 'property-images/'.$property->id.'/two.jpg',
+            'sort_order' => 2,
+        ]);
+
+        $this->get(route('housing.show', $property))
+            ->assertOk()
+            ->assertSee('2 photos')
+            ->assertSee($first->url, false)
+            ->assertSee($second->url, false);
+    }
+
+    public function test_property_with_four_photos_shows_all_images_without_gap(): void
+    {
+        $property = Property::factory()->published()->create(['title' => 'Four photo home']);
+
+        $images = collect(range(1, 4))->map(fn (int $order): PropertyImage => PropertyImage::factory()->for($property)->create([
+            'path' => 'property-images/'.$property->id.'/photo-'.$order.'.jpg',
+            'sort_order' => $order,
+        ]));
+
+        $response = $this->get(route('housing.show', $property));
+
+        $response->assertOk()->assertSee('4 photos');
+
+        foreach ($images as $image) {
+            $response->assertSee($image->url, false);
+        }
+
+        // The 4th thumbnail spans both right-hand columns (no empty cell).
+        $response->assertSee('col-span-2 sm:col-span-2', false);
+    }
+
+    public function test_property_with_many_photos_shows_more_photos_overlay(): void
+    {
+        $property = Property::factory()->published()->create(['title' => 'Many photo home']);
+
+        foreach (range(1, 7) as $order) {
+            PropertyImage::factory()->for($property)->create([
+                'path' => 'property-images/'.$property->id.'/photo-'.$order.'.jpg',
+                'sort_order' => $order,
+            ]);
+        }
+
+        $this->get(route('housing.show', $property))
+            ->assertOk()
+            ->assertSee('7 photos')
+            ->assertSee('+2')
+            ->assertSee('More photos');
     }
 
     public function test_property_page_escapes_user_supplied_content(): void

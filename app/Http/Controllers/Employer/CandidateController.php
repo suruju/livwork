@@ -143,6 +143,7 @@ class CandidateController extends Controller
             'match' => $match,
             'isUnlocked' => $isUnlocked,
             'isShortlisted' => $match->isShortlisted(),
+            'shortlistRemovalLocked' => $match->hasCompletedAppointmentPayment(),
             'application' => $vacancy->applications()
                 ->where('student_profile_id', $studentProfile->id)
                 ->first(),

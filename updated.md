@@ -2,9 +2,9 @@
 
 Living status file for agents and developers. Read this first to understand what is already built, verified, and still pending.
 
-- **Last updated:** 2026-12-13
-- **Current status:** Phases 1-7 done, plus an admin Refunds section (Pending denied refunds / Refunded) mirroring Billing, employer scheduling emails carrying the candidate's email and WhatsApp number, host listing area/dimensions and Google Maps link fields, applicant free previews with shortlist/schedule parity, an orange shortlisted shortcut on the vacancies listing, full meeting-lifecycle notifications, account settings password change for all password accounts, custom staff roles with segment-based admin access, plus registration, job-seeker profile fixes, employer candidate access, title/salary matching, admin user management, city autocomplete, the light emerald visual redesign, admin billing with collected-funds reporting and payment voiding, configurable free candidate previews with paid applicant records, tinted homepage and billing cards, employer candidate shortlisting with hidden job-seeker/applicant contact details, vacancy-level meeting requests handled by admins with per-candidate notifications, a jobseeker Pending appointments page with sandbox deposit payments (PayPal/Fonepay, demo approval when keys are absent), admin-configured deposit/refundable amounts, billing segments with admin-triggered refunds, an employer Scheduled tab with interview-status dropdowns, combined collected-vs-refunded line charts, the LivWork rebrand with login/security hardening, Google social login with admin Services settings and post-signup category onboarding, and mandatory email verification with disposable-email blocking for password registrations, appointment reminders at 2 days / 1 day / 2 hours before to admins, job seekers, and employers, employer-dashboard meeting badges, employer rescheduling of appointments with admin/job-seeker notifications, and a listing UI/UX redesign across employer and admin pages (icon cards; purple Meeting scheduled / amber Schedule requested badges; red Cancel meeting and orange View candidates actions), a SEEK-style guest-only public footer with Job Seeker / Employers / Shared Residence / About Us / Contact columns backed by new public About and Contact pages (working throttled contact form) and role-preselected registration links, an admin CMS backend for public pages (Pages CRUD with a TinyMCE rich-text editor, auto/manual slug, draft/published status, meta description, and HTMLPurifier-sanitized content served at `/pages/{slug}`), and jobseeker appointment rejection from Pending appointments (Reject icon action with optional reason, employer/admin notifications, Rejected state guarding schedule/payment), and a global header notification bell (unread count badge; dropdown of the latest 10 unread notifications with mark-as-read deep links per role, plus mark-all-read), and header profile photos for job seekers and shared residences (uploaded photo beside the header name in place of the initial letter, initial-letter fallback; shared residences gained profile-photo upload mirroring job seekers), explicit bcrypt pinning in `config/hashing.php`, a safe-scope HTML/Blade cleanup (single `<h1>` on auth pages, `aria-current` nav state, hint/error `aria-describedby` wiring, merged student/host photo partials, decorative gallery alts), and overload protection (friendly branded 429/503 wait pages with `Retry-After` countdown and a single auto-retry, admission-control middleware shedding excess concurrent requests with 503, a per-email login limiter, queued mail-bearing notifications and hardened match-refresh jobs, composite indexes for the notification bell and reminder scan, SQL-aggregated admin dashboard charts, and a static `public/503.html` Apache fallback); next phase to be confirmed (automatic refund triggers, Facebook login, and 2FA pending).
-- **Latest verification:** 434 tests passed, 2140 assertions; production build and Blade view cache passed.
+- **Last updated:** 2026-12-14
+- **Current status:** Phases 1-7 done, plus paid candidates locked onto the shortlist (remove button hidden, toggle endpoint blocked), host property row actions as color-coded icon buttons, plus a queued email to the jobseeker when the admin clicks Notify on the appointment page (the synchronous bell notification still goes first), plus an admin notification when a candidate is shortlisted after the vacancy's meeting is already scheduled (database-only, instant header-bell entry), an admin Refunds section (Pending denied refunds / Refunded) mirroring Billing, employer scheduling emails carrying the candidate's email and WhatsApp number, host listing area/dimensions and Google Maps link fields, applicant free previews with shortlist/schedule parity, an orange shortlisted shortcut on the vacancies listing, full meeting-lifecycle notifications, account settings password change for all password accounts, custom staff roles with segment-based admin access, accommodation reserve deposit settings, adaptive housing photo gallery with lightbox, housing inquiry notifications and dashboard card link, plus registration, job-seeker profile fixes, employer candidate access, title/salary matching, admin user management, city autocomplete, the light emerald visual redesign, admin billing with collected-funds reporting and payment voiding, configurable free candidate previews with paid applicant records, tinted homepage and billing cards, employer candidate shortlisting with hidden job-seeker/applicant contact details, vacancy-level meeting requests handled by admins with per-candidate notifications, a jobseeker Pending appointments page with sandbox deposit payments (PayPal/Fonepay, demo approval when keys are absent), admin-configured deposit/refundable amounts, billing segments with admin-triggered refunds, an employer Scheduled tab with interview-status dropdowns, combined collected-vs-refunded line charts, the LivWork rebrand with login/security hardening, Google social login with admin Services settings and post-signup category onboarding, and mandatory email verification with disposable-email blocking for password registrations, appointment reminders at 2 days / 1 day / 2 hours before to admins, job seekers, and employers, employer-dashboard meeting badges, employer rescheduling of appointments with admin/job-seeker notifications, and a listing UI/UX redesign across employer and admin pages (icon cards; purple Meeting scheduled / amber Schedule requested badges; red Cancel meeting and orange View candidates actions), a SEEK-style guest-only public footer with Job Seeker / Employers / Shared Residence / About Us / Contact columns backed by new public About and Contact pages (working throttled contact form) and role-preselected registration links, an admin CMS backend for public pages (Pages CRUD with a TinyMCE rich-text editor, auto/manual slug, draft/published status, meta description, and HTMLPurifier-sanitized content served at `/pages/{slug}`), and jobseeker appointment rejection from Pending appointments (Reject icon action with optional reason, employer/admin notifications, Rejected state guarding schedule/payment), and a global header notification bell (unread count badge; dropdown of the latest 10 unread notifications with mark-as-read deep links per role, plus mark-all-read), and header profile photos for job seekers and shared residences (uploaded photo beside the header name in place of the initial letter, initial-letter fallback; shared residences gained profile-photo upload mirroring job seekers), explicit bcrypt pinning in `config/hashing.php`, a safe-scope HTML/Blade cleanup (single `<h1>` on auth pages, `aria-current` nav state, hint/error `aria-describedby` wiring, merged student/host photo partials, decorative gallery alts), and overload protection (friendly branded 429/503 wait pages with `Retry-After` countdown and a single auto-retry, admission-control middleware shedding excess concurrent requests with 503, a per-email login limiter, queued mail-bearing notifications and hardened match-refresh jobs, composite indexes for the notification bell and reminder scan, SQL-aggregated admin dashboard charts, and a static `public/503.html` Apache fallback); next phase to be confirmed (automatic refund triggers, Facebook login, and 2FA pending).
+- **Latest verification:** 455 tests passed, 2266 assertions; production build and Blade view cache passed.
 - **Detailed history:** See [PROGRESS.md](PROGRESS.md).
 
 ## Phase Status
@@ -48,6 +48,14 @@ Living status file for agents and developers. Read this first to understand what
 | Post | Meeting-lifecycle notifications to related parties on every update | Done |
 | Post | Account settings page with password change for all password accounts | Done |
 | Post | Custom staff roles with segment-based (view/manage) admin access | Done |
+| Post | Accommodation reserve deposit/refund settings in Admin → Settings | Done |
+| Post | Adaptive housing photo gallery with lightbox (1/2/3/4/5+ layouts) | Done |
+| Post | Housing inquiry notifications (host bell/email + lifecycle) and dashboard card link | Done |
+| Post | Admin notification when shortlisting after a meeting is already scheduled (database-only bell entry) | Done |
+| Post | Queued email to the jobseeker when the admin notifies from the appointment page (bell first, mail second) | Done |
+| Post | Pay-and-schedule now notifies employer + admins instantly in the bell, with queued email (split from the single queued notification) | Done |
+| Post | Paid candidates locked onto the shortlist — remove button hidden on the card, toggle endpoint 403 | Done |
+| Post | Host properties row actions as color-coded icon buttons (View/Edit/Publish/Close/Delete) | Done |
 
 ## What Is Done
 
@@ -64,8 +72,9 @@ Living status file for agents and developers. Read this first to understand what
 - Login brute-force protection: Fortify throttles logins to 5 attempts/minute per email+IP, 5/minute per email alone (regardless of source IP, closing rotating-IP credential stuffing), plus 20/minute per IP, and forgot/reset-password and registration endpoints are throttled to 5/minute per endpoint+email/IP (429 on excess, rendered as a friendly wait page — see Overload protection below). Passwords require 12+ characters with mixed case, letters, numbers, and symbols.
 - Security headers on every web response (`nosniff`, `SAMEORIGIN`, referrer and permissions policies, HSTS over HTTPS). Production still needs HTTPS/`APP_DEBUG=false`, preferably Redis for session/cache/queue stores (local defaults are database-backed; see Overload protection below), and optionally 2FA/passkeys (deferred).
 - Passwords are hashed with **bcrypt**, now pinned explicitly in `config/hashing.php` (`'driver' => 'bcrypt'`, rounds via `BCRYPT_ROUNDS` default 12, `rehash_on_login` on) instead of relying on the framework default with no app config file; `HASH_DRIVER=bcrypt` documented in `.env.example`. All writes go through `Hash::make()` (registration, reset, password update, social placeholder, seeder) plus the `password => hashed` cast on `User`. Guard tests (`PasswordHashingTest`, 4) assert the pinned driver and `$2y$` hashes at the configured cost (tests run at 4 rounds via `phpunit.xml` for speed) via registration, password update, and direct assignment. Existing `$2y$` hashes in the database needed no migration.
+- Account settings page at `/account/settings` (linked from the account dropdown and mobile nav for every category) lets password accounts change their password (current password required; standard strength rules); Google sign-in accounts see an explanation instead and are rejected server-side by `UpdateUserPassword`.
 - Email verification is mandatory for password accounts: registration sends a verification link, and until it is clicked the user can sign in but every protected page redirects to `/email/verify` (resend available, throttled 6/minute). Disposable/temporary mail domains (and their subdomains) are rejected at registration and on email change. Google accounts skip this because Google already verified the address with the provider. Accounts created before this change were marked verified by a one-time migration so nobody is locked out.
-- A notification bell sits in the app header for every signed-in role (job seeker, employer, admin, shared residence; desktop beside the account menu, mobile beside the menu button): a rose count badge (99+ cap) opens an Alpine dropdown with the latest 10 unread notifications (message + relative time, newest first, "+N more" footer). Data comes from a view composer on `components.layouts.app` via `NotificationPresenter` (message + per-role deep link: job seeker → Pending appointments; admin → the meeting-request appointment page; employer → candidates, Scheduled tab for reminders/reschedules). Clicking an item POSTs to `notifications.read`, marks it read, and redirects to its target; "Mark all as read" posts to `notifications.readAll`. Guests see no bell.
+- A notification bell sits in the app header for every signed-in role (job seeker, employer, admin, shared residence; desktop beside the account menu, mobile beside the menu button): a rose count badge (99+ cap) opens an Alpine dropdown with the latest 10 unread notifications (message + relative time, newest first, "+N more" footer). Data comes from a view composer on `components.layouts.app` via `NotificationPresenter` (message + per-role deep link: job seeker → Pending appointments; admin → the meeting-request appointment page; employer → candidates, Scheduled tab for reminders/reschedules, scheduled and meeting-status notifications; host → the housing inquiry page for inquiry notifications). Clicking an item POSTs to `notifications.read`, marks it read, and redirects to its target; "Mark all as read" posts to `notifications.readAll`. Guests see no bell.
 - The header account avatar shows the user’s uploaded profile photo next to their name (desktop account button + dropdown identity, and the mobile-nav identity row) in place of the initial letter; users without a photo keep the initial-letter tile. `User::profilePhotoUrl()` resolves job seekers (`StudentProfile.avatar_url`) and shared residences (`HostProfile.avatar_url`), null for other roles. Shared residences gained profile-photo upload mirroring job seekers (`host_profiles.avatar_path`, `POST/DELETE /host/profile/photo`, JPG/PNG/WebP max 5MB, card on the host profile page also used in the student-preview card); employers/admins keep the initial fallback.
 - Overload protection for concurrent users: `AdmissionControl` middleware (prepended to the web group, `config/admission.php`, default max 100 in-flight requests) sheds excess load with a friendly branded 503 wait page + jittered `Retry-After` and a single auto-retry instead of letting the server collapse; rate-limited requests get the branded 429 wait page (both standalone views with no DB/layout queries, plus a static `public/503.html` Apache `ErrorDocument` fallback and far-future caching for hashed `/build/*` assets in `public/.htaccess`). Mail-bearing notifications are queued, match-refresh jobs are unique/rate-limited/backed-off, and generated-resume routes are throttled. Full detail in "Latest Update: HTML Cleanup and Overload Protection" below; production host provisioning (Redis stores, worker pool sizing, `queue:work` + `schedule:run`) is documented there and listed under Deferred.
 - Blade/HTML cleanup (safe scope, no visual or copy changes): single `<h1>` per auth page, `aria-current="page"` on active nav/sidebar links, hint/error `aria-describedby` wiring in the shared form components, `role="status"` alerts (except danger), invalid menu/tab roles removed, student/host photo cards merged into `<x-profile-photo-card>`, billing chart reusing `<x-line-chart>`, decorative gallery alts + lazy-loading fixes, and dead `<x-modal>`/`@stack('scripts')` removal.
@@ -102,8 +111,9 @@ Living status file for agents and developers. Read this first to understand what
 - Application status updates and resume downloads.
 - Qualified candidate counts per vacancy, an admin-configurable number of free preview candidates, a blurred locked list, and per-vacancy mock unlock for the full candidate list and applicant records.
 - Configurable candidate unlock pricing and free preview allotment in admin settings.
-- Candidate shortlisting from the profile page (orange add, red remove), violet-highlighted shortlisted rows, a "Shortlisted" tab (`?tab=shortlisted`) to review only shortlisted candidates, and a "Scheduled" tab (`?tab=scheduled`) listing candidates who paid the appointment deposit with their scheduled date/time, no Match/Access columns, and a Pending/Hired/Denied status dropdown per candidate that saves on change with a "Record updated." toast (Hired keeps the deposit, shown as "Deposit kept"; Denied leaves it refundable for the admin). Employers can also reschedule an appointment to a later date/time from the Scheduled tab; the job seeker and admins are notified by email + in-app with the old → new times.
+- Candidate shortlisting from the profile page (orange add, red remove), violet-highlighted shortlisted rows, a "Shortlisted" tab (`?tab=shortlisted`) to review only shortlisted candidates, and a "Scheduled" tab (`?tab=scheduled`) listing candidates who paid the appointment deposit with their scheduled date/time, no Match/Access columns, and a Pending/Hired/Denied status dropdown per candidate that saves on change with a "Record updated." toast (Hired keeps the deposit, shown as "Deposit kept"; Denied leaves it refundable for the admin). Employers can also reschedule an appointment to a later date/time from the Scheduled tab; the job seeker and admins are notified by email + in-app with the old → new times. Once a shortlisted candidate has paid the interview deposit, the employer can no longer remove them from the shortlist: the remove button on the Shortlist card is replaced by an explanatory note and the toggle endpoint returns 403.
 - Employer contact details stay hidden (except the scheduling notification below): candidate profiles, applicant pages, and employer-downloaded resumes never show jobseeker email or phone.
+- When a jobseeker pays the deposit and sets the interview schedule, the employer (and admins) receive an in-app + email scheduling notification carrying the candidate's email and WhatsApp (mobile) number from their profile, so the employer can agree the interview contact medium.
 - One violet "Schedule a meeting" card above Candidate access sends a single vacancy-level meeting request for all shortlisted candidates to the admin.
 - Vacancies listing (`/employer/vacancies`) shows a distinct orange **Shortlisted** badge-button before the Candidates badge whenever any qualified candidate or applicant is shortlisted (links to the candidates Shortlisted tab); the duplicate right-hand Candidates/Applicants ghost buttons were removed (their left-side count badges remain).
 - Employer dashboard with vacancy, applicant, and qualified-candidate summaries, including applicant badges per recent vacancy. Recent vacancies are icon vacancy cards (briefcase tile, map-pin location, status + amber Schedule requested / violet Meeting scheduled badges, qualified/applicant chips and calendar deadline in a divider row) matching the vacancies-page design.
@@ -112,13 +122,14 @@ Living status file for agents and developers. Read this first to understand what
 ### Host and housing workflows
 
 - Host profile editing, including profile-photo upload/removal (`/host/profile` photo card; header avatar shows the photo).
-- Property create, edit, publish, close, and delete.
+- Property create, edit, publish, close, and delete. The listings table actions are icon-only tinted buttons (sky View, violet Edit, emerald Publish / amber Close, rose Delete), each with a matching focus ring and `title`/`aria-label`.
 - Property photo upload and removal.
 - Optional free-text **Area / dimensions** (e.g. “15 × 16 ft · 240 sq ft”) and pasted **Google Maps link** fields on the create/edit form; the public listing shows the area in Room details (and as a board-card badge) and a “View on Google Maps” button when a link is saved.
 - Public housing board with search and filters.
-- Public property detail pages with costs, amenities, rules, and host details.
+- Public property detail pages with costs, amenities, rules, and host details, topped by an adaptive photo mosaic (1 full-width, 2 halves, 3 cover+stack, 4 with wide last thumb, 5+ with “+N more photos” overlay) and an Alpine lightbox with prev/next navigation.
 - Housing inquiry submission, duplicate protection, and student withdrawal.
 - Host inquiry review, status updates, and written responses.
+- Inquiry lifecycle notifications: hosts are notified (bell + email) when a jobseeker sends an inquiry or withdraws one; jobseekers are notified when the host changes status or responds (actual changes only). The host dashboard Open inquiries card links to the received-inquiries page.
 - Host dashboard with listing and inquiry summaries.
 
 ### Admin workflows
@@ -130,11 +141,66 @@ Living status file for agents and developers. Read this first to understand what
 - Admins can verify or unverify shared residences; unverifying keeps the host role and capability so it can be restored later.
 - Administrator accounts are protected from suspension, restore, and shared-residence controls.
 - Meeting requests console at `/admin/meeting-requests` with status filters, icon-only schedule/decline/reopen/cancel actions, and a pending count on the dashboard and sidebar. Requests are listed as status-tinted cards (amber pending, emerald scheduled, muted declined) with a calendar tile, company/location meta, candidate count badge with initials chips, requested date and employer email in a divider row. Icon actions are color-coded: **View candidates** orange, **Cancel meeting** red (Decline also red).
-- Appointment page per request (`/admin/meeting-requests/{meetingRequest}`) listing shortlisted candidates with a Notify button each; notified candidates become a disabled "Notified" (duplicates blocked), with All/Still pending/Notified filters and per-candidate badges. The page is reachable at any request status; declined requests cannot notify until reopened. Booked (paid) candidates show a Booked badge with a Refund action. Candidates who rejected their appointment request show a Rejected badge (danger) with a disabled Rejected action instead of Notified.
+- Appointment page per request (`/admin/meeting-requests/{meetingRequest}`) listing shortlisted candidates with a Notify button each; notified candidates become a disabled "Notified" (duplicates blocked), with All/Still pending/Notified filters and per-candidate badges. The page is reachable at any request status; declined requests cannot notify until reopened. Clicking Notify sends the jobseeker's synchronous in-app bell notification first, then a queued mail-only email (once per candidate) — see Latest Update below. Booked (paid) candidates show a Booked badge with a Refund action. Candidates who rejected their appointment request show a Rejected badge (danger) with a disabled Rejected action instead of Notified.
 - **Services → Google Login** settings page (`/admin/services/google-login`): enable toggle, client ID, encrypted client secret, and redirect URI (or `GOOGLE_*` env fallbacks). When configured, login/registration pages show Continue with Google; new Google users are created as job seekers, must pick their category on the onboarding screen (host picks become verified hosts), and password accounts with the same email are never auto-linked.
 - **Pages CMS** at `/admin/pages` (sidebar "Pages"): admins create/edit/delete public pages with title, slug (auto-generated from the title when blank; unique with reserved slugs blocked), rich-text content in a TinyMCE editor (lazy-loaded only on the admin form; the textarea remains the fallback), optional meta description, and Draft/Published status. Content is sanitized with HTMLPurifier on save and again on public output; published pages are served at `/pages/{slug}` (`pages.show`), drafts and unknown slugs return 404. Static `/about` and the `/contact` form are unchanged.
-- Admin settings can update the jobseeker appointment deposit and refundable amount (defaults USD 100 / USD 65); new payments snapshot the configured amounts.
+- Admin settings can update the jobseeker appointment deposit and refundable amount (defaults USD 100 / USD 65); new payments snapshot the configured amounts. The same pattern configures the **Accommodation reserve deposit** (total + refundable, defaults USD 100 / USD 65) reserved for the future accommodation booking flow.
 - Billing has **Vacancy Payment** and **Job Seeker Payment** submenu entries under Billing in the admin sidebar (`/admin/billing?segment=...`). The jobseeker segment lists appointment deposits with candidate, vacancy, employer, scheduled/paid dates, gateway reference, payment status, and the employer's interview outcome (Pending/Hired/Denied badge), plus a Refund action (refundable portion, PayPal capture refund in sandbox) that only appears while the payment is paid and not hired — hired and already-refunded rows show no Refund button. Both segments have monthly line charts, and the admin dashboard overview shows one combined chart: total collected (vacancy + jobseeker payments) vs jobseeker refunds over the last 12 months. The jobseeker segment's payments list is status-tinted cards (violet Paid/refundable, emerald Hired/Deposit kept, sky Partially refunded, amber Payment pending, muted Cancelled) with a candidate initials avatar, payment + interview badges, briefcase vacancy / building employer / map-pin location / envelope email meta, a prominent Deposit amount with its refundable portion, a divider meta row (Appointment, Paid, Gateway, Reference), and a footer row with the refunded date (when applicable) and the Refund action; its filter button carries a funnel icon. No routes, forms, or labels changed.
+- **Refunds** section in the admin sidebar (`/admin/refunds?segment=pending|refunded`): Pending lists employer-denied jobseekers whose refundable deposit is still held (with the Refund action); Refunded lists processed partial refunds.
+- **Meeting-lifecycle notifications**: every meeting/appointment update notifies the related parties (employer meeting request → admins; admin schedule/decline/reopen → employer; jobseeker scheduling → employer + admins; interview-status changes → jobseeker + admins; deposit refunds → jobseeker), segment-filtered for restricted staff (see Role Management).
+- **Shortlisting after a scheduled meeting**: when an employer adds a candidate/applicant to the shortlist and the vacancy already has a Scheduled meeting request, admins with the Meeting requests segment get a database-only `CandidateShortlistedNotification` in the header bell (no mail, not queued, so it appears immediately), deep-linking to the appointment page so the admin can Notify the new candidate. Shortlisting before any meeting request (or while one is Pending/Declined) and removals stay silent — see Latest Update below.
+- **Role Management** (`/admin/role-management/roles` + `/staff`, sidebar group): admins create/edit/delete custom staff roles with per-segment none/view/manage grants (Overview, Users, Billing, Refunds, Meeting requests, Pages, Google Login, Settings, Role Management), create staff users with an initial password, reassign roles, and suspend/restore staff. Staff keep `role=admin` plus `staff_role_id`; admins without one are full-access super admins. Enforcement is server-side via `EnsureAdminSegmentAccess` middleware; the sidebar/dashboard render only permitted segments.
+
+## Latest Update: Color-Coded Icon Actions on Host Properties
+
+- The `/host/properties` listings table row actions are now icon-only tinted square buttons (same pattern as the admin meeting-requests actions), each with `title` + `aria-label` and a matching focus ring: **View** sky (eye, listed properties only), **Edit** violet (pencil), **Publish** emerald (up-arrow in circle) / **Close** amber (x in circle, status-dependent slot), **Delete** rose (trash, confirm dialog unchanged). Routes, methods, CSRF, and conditional rendering are unchanged — markup/styling only.
+- Tests: `HostPropertyTest` (19 passed, 108 assertions) gains an icon-actions test covering all five labels across a published + draft listing. Full suite 455 passed, 2266 assertions; Pint, production build, and Blade view cache passed.
+
+## Latest Update: Paid Candidates Locked Onto the Shortlist
+
+- Once a shortlisted jobseeker has completed the interview deposit payment, the employer can no longer remove them from the shortlist. "Completed" uses the same statuses as the Scheduled tab (`Paid`, `Forfeited`/deposit kept, `RefundedPartial`); a pending or cancelled checkout does not lock.
+- UI: on both Shortlist cards (qualified-candidate profile `employer/candidates/show` and applicant profile `employer/applications/show`), the red **Remove from shortlist** button is replaced by an info note ("…has paid the interview deposit and cannot be removed from the shortlist.") when locked. Both controllers pass `shortlistRemovalLocked` (`JobMatch::hasCompletedAppointmentPayment()`).
+- Server-side: the shared `ToggleCandidateShortlist` action aborts 403 when removing a shortlisted candidate with a completed payment, so a direct POST cannot bypass the hidden button; `shortlisted_at` is unchanged. Adding to the shortlist and removing unpaid candidates are unaffected, as is the shortlist-after-scheduled-meeting admin notification (already add-only).
+- Tests: `EmployerCandidateTest` (37 passed, 173 assertions) gains candidate-card/button + endpoint coverage; `ApplicantFreePreviewTest` (5 passed, 56 assertions) gains the applicant parity case. Full suite 454 passed, 2260 assertions; Pint, production build, and Blade view cache passed.
+
+## Latest Update: Pay-and-Schedule Bell + Email to Employer and Admins (Bell First)
+
+- Bug: when a jobseeker paid the deposit and scheduled the interview, neither the employer nor admins saw a bell notification and no email arrived. Root cause: `AppointmentScheduledNotification` was a **single queued** `database + mail` notification — with the local `database` queue connection and no `queue:work` running, the job (and with it both the bell row and the mail) never ran. The dev database held 4 stuck `AppointmentScheduledNotification` jobs; tests masked it because phpunit uses the sync queue.
+- Fix, same split as the appointment-request notifications: `AppointmentScheduledNotification` is now synchronous **database-only** for new sends (bell entry instant for the employer company user + `adminsWithSegment('meeting_requests')`, no worker needed), and a new queued mail-only `AppointmentScheduledMailNotification` carries the previous `toMail()` content (candidate email + WhatsApp lines, per-recipient action URL: employer → Scheduled tab, admin → appointment page). `AppointmentController::markPaid()` sends bell first, mail second, to the same recipient set, covering demo approval and PayPal/Fonepay returns.
+- `toMail()` deliberately remains on the database notification class: already-queued legacy jobs captured `['database', 'mail']` channels at dispatch, so retaining the method lets those 4 stuck jobs flush correctly (original bell + email) on the next `queue:work` instead of failing. New sends never use it.
+- Tests: `StudentAppointmentTest` scheduling assertions split across both classes (13 passed, 71 assertions); `MeetingNotificationsTest` scheduling test now also asserts the mail notification to employer + admin, plus a new real-send test proving immediate bell rows for both recipients with only the mail queued (16 passed, 100 assertions); `OverloadHandlingTest` flips the scheduled-notification queued guard to its mail companion (9 passed, 53 assertions). Full suite 452 passed, 2248 assertions; Pint passed. No migration or frontend change.
+
+## Latest Update: Queued Email When the Admin Notifies a Candidate (Bell First)
+
+- The admin appointment page's **Notify** button (`MeetingRequestController::notifyCandidate`) previously sent only the synchronous database bell notification to the jobseeker — no email. It now sends both, in priority order:
+  1. `MeetingAppointmentRequestedNotification` first, unchanged (database-only, not queued): the row must exist immediately for the header bell count, the duplicate-notify guard, and the student's Pending appointments page (`OverloadHandlingTest` still asserts it is **not** `ShouldQueue`).
+  2. New `MeetingAppointmentRequestedMailNotification` second: queued, mail-only, subject "Appointment request", same role/company line, action button to `/student/appointments`. A slow/failing mail queue can never delay or break the bell entry.
+- The duplicate guard returns before both sends, so bell + email fire exactly once per candidate. Locally the queued mail waits for `queue:work` and lands in `storage/logs/laravel.log` (log mailer); production still needs SMTP (deferred).
+- Tests: `MeetingNotificationsTest` grows 12 → 15 tests (87 assertions): both channels with mail subject/action/via assertions, duplicate-notify once-only (real sends — the guard reads the DB row, so a notification fake cannot exercise it), and immediate bell row + queued mail push. `OverloadHandlingTest` gains the queued-mail-companion assertion. Full suite 451 passed, 2230 assertions; Pint passed. No migration or frontend change.
+
+## Latest Update: Admin Notification When Shortlisting After a Scheduled Meeting
+
+- Bug fix: shortlisting a jobseeker sent no notification at all, so nothing appeared in the admin header bell (admins were only notified when the employer later sent the vacancy meeting request). The toggle itself (`ToggleCandidateShortlist`) only flipped `job_matches.shortlisted_at`.
+- New `CandidateShortlistedNotification` (**database-only, intentionally not queued** — same pattern as `MeetingAppointmentRequestedNotification`) so the bell entry exists immediately without depending on a queue worker. Payload carries `meeting_request_id`/`vacancy_id`/`student_profile_id`/`company_id`, so the existing admin presenter arm deep-links to the appointment page (`/admin/meeting-requests/{id}`) where the admin can Notify the newly shortlisted candidate.
+- Dispatch lives in the shared `ToggleCandidateShortlist` action (covers both the qualified-candidate and applicant shortlist buttons): fires only when a candidate is **added** and the vacancy already has a **Scheduled** meeting request; recipients are `adminsWithSegment('meeting_requests')` only (no employer/jobseeker copy). No meeting request yet, or Pending/Declined, or a removal → silent (the meeting-request notification covers the pre-schedule case). The separate application-status dropdown (`applications.status` = shortlisted) is unchanged.
+- Tests: `MeetingNotificationsTest` grows 7 → 12 tests (69 assertions): add-after-scheduled notifies admins once with payload + not-queued assertion and removal silence, no/Pending/Declined-request silence, real-send bell visibility, applicant parity, and segment filtering (super admin + meeting staff notified, billing-only staff not). Full suite 448 passed, 2211 assertions; Pint passed. No frontend/build change needed.
+
+## Latest Update: Housing Inquiry Notifications and Dashboard Card Link
+
+- Jobseekers sending a housing inquiry now notify the shared residence (host) owner: new `HousingInquiryReceivedNotification` (database + queued mail) fires on first submission only (duplicates stay silent), with move-in/stay/guests and the student's message in the mail; the header bell deep-links to the inquiry page (`NotificationPresenter` host arm).
+- Inquiry lifecycle updates notify the other party the same way (`HousingInquiryStatusUpdatedNotification`): host status/response changes notify the jobseeker (actual changes only), and a jobseeker withdrawal notifies the host.
+- Fixed the host dashboard **Open inquiries** stat card, which had no link: it now opens the received-inquiries page.
+- Tests: bell visibility on the host dashboard after a real inquiry submission (duplicate suppressed), withdrawal → host, host update → student (change-only), and the dashboard card link. Full suite 443 passed, 2180 assertions; Pint, production build, and Blade view cache passed.
+
+## Latest Update: Adaptive Housing Photo Gallery with Lightbox
+
+- The public housing listing hero gallery was redesigned: the old grid left a half-empty row with exactly 2 photos. It is now an adaptive mosaic by photo count — 1 photo full-width hero, 2 photos as equal side-by-side halves, 3 photos as a large cover + two stacked, 4 photos as cover + two stacked thumbs + a wide last thumb spanning both right columns (no empty cell), 5+ as a cover + 2×2 grid with a “+N more photos” overlay cell beyond 5 — with hover zoom, a photo-count chip, and an Alpine lightbox (prev/next, counter, Esc/backdrop close) over all photos.
+- Tests: `PublicPropertyBoardTest` (10 passed, 37 assertions) gains two-photo gallery, exactly-four spanning, and many-photo overlay coverage. Full suite 439 passed, 2165 assertions; Pint, production build, and Blade view cache passed.
+
+## Latest Update: Accommodation Reserve Deposit Settings
+
+- Admin → Settings gains an **Accommodation reserve deposit** card mirroring the Jobseeker appointment deposit card: total deposit amount plus refundable amount (defaults USD 100 / USD 65, non-refundable portion shown), saved via `PUT /admin/settings/accommodation-reserve` to new platform settings (`accommodation_reserve.amount_minor` / `.refundable_minor`, defaults from `livwork.accommodation_reserve` config + `LivWork_ACCOMMODATION_RESERVE_*` env), behind the existing Settings segment (view to open, manage to save). Backed by `AccommodationReservePricing` + `UpdateAccommodationReserveRequest` (refundable ≤ deposit, 2-dp decimals) for the future accommodation booking/reserve flow; no charge flow exists yet.
+- Tests: `AdminCandidatePricingTest` (11 passed, 48 assertions) gains accommodation-reserve update (persisted minor amounts + settings-card visibility) and refundable-above-deposit validation tests. Full suite 436 passed, 2150 assertions; Pint, production build, and Blade view cache passed.
 
 ## Latest Update: Custom Staff Roles with Segment-Based Admin Access
 
@@ -475,14 +541,15 @@ Phase 7 added student housing inquiries and host review workflows.
 | Check | Result |
 | --- | --- |
 | Focused admin refund tests | 6 passed, 45 assertions |
-| Focused host property tests | 18 passed, 102 assertions |
+| Focused host property tests | 19 passed, 108 assertions |
+| Focused public property board tests | 10 passed, 37 assertions |
 | Focused applicant free preview tests | 4 passed, 49 assertions |
-| Focused meeting notification tests | 7 passed, 38 assertions |
+| Focused meeting notification tests | 16 passed, 100 assertions |
 | Focused account settings tests | 5 passed, 68 assertions |
 | Focused admin role management tests | 9 passed, 66 assertions |
 | Focused header profile photo tests | 6 passed, 30 assertions |
 | Focused bcrypt password hashing tests | 4 passed, 23 assertions |
-| Focused overload handling tests | 9 passed, 50 assertions |
+| Focused overload handling tests | 9 passed, 53 assertions |
 | Focused header notification tests | 12 passed, 42 assertions |
 | Focused appointment rejection tests | 10 passed, 65 assertions |
 | Focused admin page tests | 11 passed, 52 assertions |
@@ -492,21 +559,21 @@ Phase 7 added student housing inquiries and host review workflows.
 | Focused email-verification tests | 16 passed, 70 assertions |
 | Focused authentication/security tests | 12 passed, 58 assertions |
 | Focused Google login tests | 9 passed, 51 assertions |
-| Focused employer candidate tests | 36 passed, 168 assertions |
+| Focused employer candidate tests | 37 passed, 173 assertions |
 | Focused admin meeting request tests | 11 passed, 47 assertions |
-| Focused student appointment tests | 13 passed, 67 assertions |
+| Focused student appointment tests | 13 passed, 71 assertions |
 | Focused admin billing tests | 17 passed, 86 assertions |
-| Focused admin pricing/settings tests | 9 passed, 38 assertions |
+| Focused admin pricing/settings tests | 11 passed, 48 assertions |
 | Focused preview/applicant tests | 39 passed, 158 assertions |
 | Focused city-autocomplete tests | 19 passed, 162 assertions |
 | Focused admin user-management tests | 11 passed, 76 assertions |
 | Focused authentication/role/admin pricing tests | 25 passed, 76 assertions |
 | Focused public job board tests | 8 passed, 25 assertions |
-| Full PHPUnit suite | 434 passed, 2140 assertions |
+| Full PHPUnit suite | 455 passed, 2266 assertions |
 | Pint | Passed |
 | Blade view cache | Passed |
 | Production frontend build | Passed |
-| Application routes | 128 app routes (except-vendor), +3 Fortify verification routes (131 total) |
+| Application routes | 142 app routes (except-vendor), +3 Fortify verification routes (145 total) |
 
 Last commands used:
 
@@ -662,6 +729,50 @@ php artisan test --compact
 npm run build
 php artisan view:clear
 php artisan view:cache
+php artisan make:class Services/Payments/AccommodationReservePricing --no-interaction
+php artisan make:request Admin/UpdateAccommodationReserveRequest --no-interaction
+vendor/bin/pint app/Services/Payments/AccommodationReservePricing.php app/Http/Requests/Admin/UpdateAccommodationReserveRequest.php app/Http/Controllers/Admin/SettingsController.php config/livwork.php tests/Feature/AdminCandidatePricingTest.php --format agent
+php artisan test --compact tests/Feature/AdminCandidatePricingTest.php
+php artisan test --compact
+npm run build
+php artisan view:clear
+php artisan view:cache
+vendor/bin/pint tests/Feature/PublicPropertyBoardTest.php --format agent
+php artisan test --compact tests/Feature/PublicPropertyBoardTest.php tests/Feature/HostPropertyTest.php
+php artisan test --compact
+php artisan make:notification HousingInquiryReceivedNotification --no-interaction
+php artisan make:notification HousingInquiryStatusUpdatedNotification --no-interaction
+vendor/bin/pint app/Notifications/HousingInquiryReceivedNotification.php app/Notifications/HousingInquiryStatusUpdatedNotification.php app/Http/Controllers/Student/HousingInquiryController.php app/Http/Controllers/Host/HousingInquiryController.php app/Services/Notifications/NotificationPresenter.php tests/Feature/StudentHousingInquiryTest.php tests/Feature/HostHousingInquiryTest.php --format agent
+php artisan test --compact tests/Feature/StudentHousingInquiryTest.php tests/Feature/HostHousingInquiryTest.php tests/Feature/HeaderNotificationsTest.php
+php artisan test --compact
+npm run build
+php artisan view:clear
+php artisan view:cache
+php artisan make:notification CandidateShortlistedNotification --no-interaction
+vendor/bin/pint app/Notifications/CandidateShortlistedNotification.php app/Actions/Employer/ToggleCandidateShortlist.php tests/Feature/MeetingNotificationsTest.php --format agent
+php artisan test --compact tests/Feature/MeetingNotificationsTest.php
+php artisan test --compact tests/Feature/EmployerCandidateTest.php tests/Feature/ApplicantFreePreviewTest.php tests/Feature/HeaderNotificationsTest.php tests/Feature/AdminRoleManagementTest.php tests/Feature/EmployerApplicationTest.php tests/Feature/AdminMeetingRequestTest.php
+php artisan test --compact
+php artisan make:notification MeetingAppointmentRequestedMailNotification --no-interaction
+vendor/bin/pint app/Notifications/MeetingAppointmentRequestedMailNotification.php app/Http/Controllers/Admin/MeetingRequestController.php tests/Feature/MeetingNotificationsTest.php tests/Feature/OverloadHandlingTest.php --format agent
+php artisan test --compact tests/Feature/MeetingNotificationsTest.php tests/Feature/AdminMeetingRequestTest.php tests/Feature/OverloadHandlingTest.php tests/Feature/HeaderNotificationsTest.php tests/Feature/StudentAppointmentTest.php
+php artisan test --compact
+php artisan make:notification AppointmentScheduledMailNotification --no-interaction
+vendor/bin/pint app/Notifications/AppointmentScheduledNotification.php app/Notifications/AppointmentScheduledMailNotification.php app/Http/Controllers/Student/AppointmentController.php tests/Feature/StudentAppointmentTest.php tests/Feature/MeetingNotificationsTest.php tests/Feature/OverloadHandlingTest.php --format agent
+php artisan test --compact tests/Feature/MeetingNotificationsTest.php tests/Feature/StudentAppointmentTest.php tests/Feature/OverloadHandlingTest.php tests/Feature/HeaderNotificationsTest.php
+php artisan test --compact
+vendor/bin/pint app/Models/JobMatch.php app/Actions/Employer/ToggleCandidateShortlist.php app/Http/Controllers/Employer/CandidateController.php app/Http/Controllers/Employer/ApplicationController.php tests/Feature/EmployerCandidateTest.php tests/Feature/ApplicantFreePreviewTest.php --format agent
+php artisan test --compact tests/Feature/EmployerCandidateTest.php tests/Feature/ApplicantFreePreviewTest.php
+npm run build
+php artisan view:clear
+php artisan view:cache
+php artisan test --compact
+vendor/bin/pint tests/Feature/HostPropertyTest.php --format agent
+php artisan test --compact tests/Feature/HostPropertyTest.php
+npm run build
+php artisan view:clear
+php artisan view:cache
+php artisan test --compact
 ```
 
 ## Not Yet Built / Deferred
@@ -670,19 +781,18 @@ php artisan view:cache
 - CMS rich-text image uploads and page revisions/history (the editor currently inserts images by URL only).
 - Production SMTP configuration for verification/password mails and the public contact form (local dev uses the `log` mailer).
 - Saved and shortlisted homes.
-- Inquiry email notifications and unread badges.
-- Booking/lease agreements or payments.
+- Booking/lease agreements or payments (accommodation reserve deposit/refund amounts are configurable in Admin → Settings; no charge flow yet).
 - Real payment gateway for employer candidate unlocks; current unlock payments are mocked.
 - Automatic refund triggers from employer decisions; refunds are currently admin-triggered per payment (PayPal capture refund in sandbox, Fonepay manual/demo marked).
 - A full notifications history page (the header bell shows only the latest 10 unread; older/read notifications are reachable only in context).
 - Email reminders by mail (appointment reminders are in-app database notifications; mail needs production SMTP first).
 - Billing exports and invoice generation for vacancy payments.
 - Semantic or TF-IDF job matching.
-- Map-based city selection, stored coordinates, or distance search.
+- Map-based city selection, stored coordinates, or distance search (a pasted Google Maps link per housing listing is supported).
 - Free-vs-Pro matching limits.
 - Two-factor authentication and passkeys.
 - Facebook social login (Google shipped first; Facebook needs Meta app review for email access).
-- Admin role changes, account deletion, and destructive moderation actions.
+- Admin role changes (custom staff roles with segment access shipped; changing a user's primary account category, account deletion, and destructive moderation actions are still not built).
 - Next product phase: to be confirmed.
 
 ## Key Entry Points

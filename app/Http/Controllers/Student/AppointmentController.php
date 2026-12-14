@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\AppointmentRejectedNotification;
 use App\Notifications\AppointmentReminderNotification;
 use App\Notifications\AppointmentRescheduledNotification;
+use App\Notifications\AppointmentScheduledMailNotification;
 use App\Notifications\AppointmentScheduledNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use App\Services\Payments\AppointmentDepositPricing;
@@ -354,7 +355,11 @@ class AppointmentController extends Controller
             ->values();
 
         if ($recipients->isNotEmpty()) {
+            // Bell first: the synchronous database notification must exist
+            // at once for the employer/admin header bells. The queued mail
+            // notification is sent after and can never delay it.
             Notification::send($recipients, new AppointmentScheduledNotification($payment));
+            Notification::send($recipients, new AppointmentScheduledMailNotification($payment));
         }
     }
 

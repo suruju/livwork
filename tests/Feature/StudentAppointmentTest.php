@@ -9,6 +9,7 @@ use App\Models\MeetingRequest;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Models\Vacancy;
+use App\Notifications\AppointmentScheduledMailNotification;
 use App\Notifications\AppointmentScheduledNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use App\Services\Payments\AppointmentDepositPricing;
@@ -172,18 +173,26 @@ class StudentAppointmentTest extends TestCase
         Notification::assertSentTo($employer, AppointmentScheduledNotification::class,
             function (AppointmentScheduledNotification $n) use ($employer, $student): bool {
                 $data = $n->toArray($employer);
-                $mail = $n->toMail($employer);
 
                 return $data['candidate_email'] === $student->email
                     && $data['candidate_phone'] === '+977 980-1234567'
                     && str_contains($data['message'], $student->email)
-                    && str_contains($data['message'], '+977 980-1234567')
+                    && str_contains($data['message'], '+977 980-1234567');
+            });
+
+        Notification::assertSentTo($employer, AppointmentScheduledMailNotification::class,
+            function (AppointmentScheduledMailNotification $n) use ($employer, $student): bool {
+                $mail = $n->toMail($employer);
+
+                return $n->via($employer) === ['mail']
                     && collect($mail->introLines)->contains(fn (string $line): bool => str_contains($line, $student->email))
                     && collect($mail->introLines)->contains(fn (string $line): bool => str_contains($line, '+977 980-1234567'));
             });
 
         Notification::assertSentToTimes($employer, AppointmentScheduledNotification::class, 1);
+        Notification::assertSentToTimes($employer, AppointmentScheduledMailNotification::class, 1);
         Notification::assertNotSentTo($student, AppointmentScheduledNotification::class);
+        Notification::assertNotSentTo($student, AppointmentScheduledMailNotification::class);
     }
 
     public function test_scheduling_notification_notes_when_no_whatsapp_number_is_on_the_profile(): void
@@ -213,12 +222,17 @@ class StudentAppointmentTest extends TestCase
         Notification::assertSentTo($employer, AppointmentScheduledNotification::class,
             function (AppointmentScheduledNotification $n) use ($employer, $student): bool {
                 $data = $n->toArray($employer);
-                $mail = $n->toMail($employer);
 
                 return $data['candidate_email'] === $student->email
                     && $data['candidate_phone'] === null
-                    && str_contains($data['message'], 'not provided')
-                    && collect($mail->introLines)->contains(fn (string $line): bool => str_contains($line, 'WhatsApp (mobile): not provided'));
+                    && str_contains($data['message'], 'not provided');
+            });
+
+        Notification::assertSentTo($employer, AppointmentScheduledMailNotification::class,
+            function (AppointmentScheduledMailNotification $n) use ($employer): bool {
+                $mail = $n->toMail($employer);
+
+                return collect($mail->introLines)->contains(fn (string $line): bool => str_contains($line, 'WhatsApp (mobile): not provided'));
             });
     }
 

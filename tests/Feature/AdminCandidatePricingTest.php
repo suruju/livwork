@@ -191,6 +191,52 @@ class AdminCandidatePricingTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_update_the_accommodation_reserve_deposit_and_refundable_amount(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.edit'))
+            ->assertOk()
+            ->assertSee('Accommodation reserve deposit');
+
+        $this->actingAs($admin)
+            ->from(route('admin.settings.edit'))
+            ->put(route('admin.settings.accommodation-reserve.update'), [
+                'accommodation_amount' => '150.00',
+                'accommodation_refundable_amount' => '100.00',
+            ])
+            ->assertRedirect(route('admin.settings.edit'))
+            ->assertSessionHas('status', 'Accommodation reserve deposit updated.');
+
+        $this->assertDatabaseHas('platform_settings', [
+            'name' => 'accommodation_reserve.amount_minor',
+            'value' => '15000',
+        ]);
+        $this->assertDatabaseHas('platform_settings', [
+            'name' => 'accommodation_reserve.refundable_minor',
+            'value' => '10000',
+        ]);
+    }
+
+    public function test_accommodation_reserve_validation_rejects_refundable_above_amount(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->from(route('admin.settings.edit'))
+            ->put(route('admin.settings.accommodation-reserve.update'), [
+                'accommodation_amount' => '50.00',
+                'accommodation_refundable_amount' => '80.00',
+            ])
+            ->assertSessionHasErrors('accommodation_refundable_amount');
+
+        $this->assertDatabaseMissing('platform_settings', [
+            'name' => 'accommodation_reserve.amount_minor',
+            'value' => '5000',
+        ]);
+    }
+
     public function test_admin_pricing_validation_rejects_invalid_values(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);

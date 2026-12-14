@@ -8,7 +8,10 @@ use App\Models\HousingInquiry;
 use App\Models\Property;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Notifications\HousingInquiryReceivedNotification;
+use App\Notifications\HousingInquiryStatusUpdatedNotification;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class StudentHousingInquiryTest extends TestCase
@@ -40,6 +43,58 @@ class StudentHousingInquiryTest extends TestCase
         $this->assertSame(6, $inquiry->stay_months);
         $this->assertSame(1, $inquiry->guests);
         $this->assertNotNull($inquiry->status_updated_at);
+    }
+
+    public function test_host_receives_bell_notification_when_student_sends_inquiry(): void
+    {
+        $student = User::factory()->student()->create();
+        $property = $this->property();
+        $host = $property->hostProfile->user;
+
+        $payload = [
+            'message' => 'I am moving in September and would like to view the room.',
+            'move_in_date' => now()->addMonth()->toDateString(),
+            'stay_months' => 6,
+            'guests' => 1,
+        ];
+
+        $this->actingAs($student)
+            ->post(route('student.housing-inquiries.store', $property), $payload)
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('notifications', [
+            'type' => HousingInquiryReceivedNotification::class,
+            'notifiable_id' => $host->id,
+        ]);
+
+        $this->actingAs($host)
+            ->get(route('host.dashboard'))
+            ->assertOk()
+            ->assertSee('sent a housing inquiry for');
+
+        // A duplicate enquiry does not notify again.
+        $this->actingAs($student)
+            ->post(route('student.housing-inquiries.store', $property), $payload)
+            ->assertRedirect();
+
+        $this->assertSame(1, $host->notifications()->where('type', HousingInquiryReceivedNotification::class)->count());
+    }
+
+    public function test_host_is_notified_when_student_withdraws_inquiry(): void
+    {
+        Notification::fake();
+
+        $student = User::factory()->student()->create();
+        $inquiry = $this->inquiryFor($student);
+        $host = $inquiry->property->hostProfile->user;
+
+        $this->actingAs($student)
+            ->patch(route('student.housing-inquiries.withdraw', $inquiry))
+            ->assertRedirect();
+
+        Notification::assertSentTo($host, HousingInquiryStatusUpdatedNotification::class,
+            fn (HousingInquiryStatusUpdatedNotification $n): bool => $n->toArray($host)['status'] === 'withdrawn'
+                && str_contains($n->toArray($host)['message'], 'withdrew their housing inquiry'));
     }
 
     public function test_student_cannot_send_twice_to_the_same_property(): void

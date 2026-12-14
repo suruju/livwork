@@ -107,6 +107,50 @@ class ApplicantFreePreviewTest extends TestCase
         );
     }
 
+    public function test_employer_cannot_remove_a_paid_applicant_from_the_shortlist(): void
+    {
+        app(CandidateUnlockPricing::class)->updateApplicantFreePreviewLimit(1);
+
+        [$employer, $vacancy] = $this->employerVacancy();
+        $applicant = $this->applicant($vacancy, 'Paid Applicant', 50);
+
+        $this->actingAs($employer)
+            ->post(route('employer.applications.shortlist', $applicant))
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Candidate shortlisted.');
+
+        $meetingRequest = MeetingRequest::factory()
+            ->for($vacancy)
+            ->for($vacancy->company)
+            ->create(['requested_by' => $employer->id]);
+
+        AppointmentPayment::factory()
+            ->for($meetingRequest)
+            ->for($vacancy)
+            ->for($vacancy->company)
+            ->for($applicant->studentProfile, 'studentProfile')
+            ->for($applicant->studentProfile->user, 'user')
+            ->paid()
+            ->create();
+
+        $this->actingAs($employer)
+            ->get(route('employer.applications.show', $applicant))
+            ->assertOk()
+            ->assertDontSee('Remove from shortlist')
+            ->assertSee('cannot be removed from the shortlist');
+
+        $this->actingAs($employer)
+            ->post(route('employer.applications.shortlist', $applicant))
+            ->assertForbidden();
+
+        $this->assertNotNull(
+            JobMatch::query()
+                ->where('vacancy_id', $vacancy->id)
+                ->where('student_profile_id', $applicant->student_profile_id)
+                ->value('shortlisted_at')
+        );
+    }
+
     public function test_nonqualified_applicant_can_be_shortlisted_and_scheduled_like_a_candidate(): void
     {
         app(CandidateUnlockPricing::class)->updateApplicantFreePreviewLimit(3);

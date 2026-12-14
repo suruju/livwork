@@ -43,7 +43,7 @@
                     </x-slot:icon>
                 </x-stat-card>
 
-                <x-stat-card :label="__('Open inquiries')" :value="$openInquiryCount" :description="__('Pending or in review')">
+                <x-stat-card :href="route('host.inquiries.index')" :label="__('Open inquiries')" :value="$openInquiryCount" :description="__('Pending or in review')">
                     <x-slot:icon>
                         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                             <path d="M4 4.5h12v8H8.5L5 15.5v-3H4v-8Z" stroke-linejoin="round" />

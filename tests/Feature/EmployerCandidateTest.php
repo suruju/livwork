@@ -451,6 +451,49 @@ class EmployerCandidateTest extends TestCase
         $this->assertNull($match->fresh()->shortlisted_at);
     }
 
+    public function test_employer_cannot_remove_a_paid_candidate_from_the_shortlist(): void
+    {
+        [$employer, , $vacancy] = $this->employerWithVacancy();
+
+        $match = $this->createMatch($vacancy, 'Paid Candidate', 80);
+        $match->update(['shortlisted_at' => now()]);
+
+        $vacancy->update([
+            'preview_student_profile_id' => $match->student_profile_id,
+            'preview_student_profile_ids' => [$match->student_profile_id],
+        ]);
+
+        $meetingRequest = MeetingRequest::factory()
+            ->for($vacancy)
+            ->for($vacancy->company)
+            ->create(['requested_by' => $employer->id]);
+
+        AppointmentPayment::factory()
+            ->for($meetingRequest)
+            ->for($vacancy)
+            ->for($vacancy->company)
+            ->for($match->studentProfile, 'studentProfile')
+            ->for($match->studentProfile->user, 'user')
+            ->paid()
+            ->create();
+
+        $showUrl = route('employer.vacancies.candidates.show', [$vacancy, $match->studentProfile]);
+
+        // The Shortlist card no longer offers removal once the deposit is paid.
+        $this->actingAs($employer)
+            ->get($showUrl)
+            ->assertOk()
+            ->assertDontSee('Remove from shortlist')
+            ->assertSee('cannot be removed from the shortlist');
+
+        // And the toggle endpoint itself refuses server-side.
+        $this->actingAs($employer)
+            ->post(route('employer.vacancies.candidates.shortlist', [$vacancy, $match->studentProfile]))
+            ->assertForbidden();
+
+        $this->assertNotNull($match->fresh()->shortlisted_at);
+    }
+
     public function test_employer_cannot_shortlist_a_locked_candidate(): void
     {
         [$employer, , $vacancy] = $this->employerWithVacancy();

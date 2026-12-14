@@ -7,6 +7,7 @@ use App\Enums\HousingInquiryStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Host\UpdateHousingInquiryStatusRequest;
 use App\Models\HousingInquiry;
+use App\Notifications\HousingInquiryStatusUpdatedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -60,11 +61,22 @@ class HousingInquiryController extends Controller
 
         abort_if($inquiry->status === HousingInquiryStatus::Withdrawn, 403);
 
+        $previousStatus = $inquiry->status;
+        $previousResponse = $inquiry->host_response;
+
         $updateHousingInquiryStatus->handle(
             $inquiry,
             HousingInquiryStatus::from($request->validated('status')),
             $request->validated('host_response'),
         );
+
+        if ($inquiry->status !== $previousStatus || $inquiry->host_response !== $previousResponse) {
+            $inquiry->loadMissing('studentProfile.user');
+
+            if ($student = $inquiry->studentProfile?->user) {
+                $student->notify(new HousingInquiryStatusUpdatedNotification($inquiry->refresh()));
+            }
+        }
 
         return back()->with('status', __('Housing inquiry updated.'));
     }

@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\LocationAutocompleteProvider;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateAccommodationReserveRequest;
 use App\Http\Requests\Admin\UpdateAppointmentDepositRequest;
 use App\Http\Requests\Admin\UpdateCandidateUnlockPricingRequest;
 use App\Http\Requests\Admin\UpdateFreePreviewLimitRequest;
 use App\Http\Requests\Admin\UpdateLocationAutocompleteSettingsRequest;
 use App\Services\CandidateAccess\CandidateUnlockPricing;
 use App\Services\Location\LocationAutocompleteSettings;
+use App\Services\Payments\AccommodationReservePricing;
 use App\Services\Payments\AppointmentDepositPricing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -20,6 +22,7 @@ class SettingsController extends Controller
         CandidateUnlockPricing $pricing,
         LocationAutocompleteSettings $locationSettings,
         AppointmentDepositPricing $appointmentPricing,
+        AccommodationReservePricing $accommodationReservePricing,
     ): View {
         return view('admin.settings.edit', [
             'priceMinor' => $pricing->priceMinor(),
@@ -37,6 +40,10 @@ class SettingsController extends Controller
             'appointmentRefundableMinor' => $appointmentPricing->refundableMinor(),
             'appointmentNonRefundableMinor' => $appointmentPricing->nonRefundableMinor(),
             'appointmentCurrency' => $appointmentPricing->currency(),
+            'accommodationAmountMinor' => $accommodationReservePricing->amountMinor(),
+            'accommodationRefundableMinor' => $accommodationReservePricing->refundableMinor(),
+            'accommodationNonRefundableMinor' => $accommodationReservePricing->nonRefundableMinor(),
+            'accommodationCurrency' => $accommodationReservePricing->currency(),
         ]);
     }
 
@@ -84,6 +91,20 @@ class SettingsController extends Controller
         );
 
         return back()->with('status', __('Appointment deposit updated.'));
+    }
+
+    public function updateAccommodationReserve(
+        UpdateAccommodationReserveRequest $request,
+        AccommodationReservePricing $accommodationReservePricing,
+    ): RedirectResponse {
+        $validated = $request->validated();
+
+        $accommodationReservePricing->update(
+            (int) round((float) $validated['accommodation_amount'] * 100),
+            (int) round((float) $validated['accommodation_refundable_amount'] * 100),
+        );
+
+        return back()->with('status', __('Accommodation reserve deposit updated.'));
     }
 
     public function updateLocationAutocomplete(

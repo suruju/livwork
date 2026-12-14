@@ -160,20 +160,24 @@
                             @endif
                         </div>
 
-                        <form method="POST" action="{{ route('employer.applications.shortlist', $application) }}" class="mt-4">
-                            @csrf
+                        @if ($isShortlisted && $shortlistRemovalLocked)
+                            <x-alert type="info" class="mt-4">{{ __('This applicant has paid the interview deposit and cannot be removed from the shortlist.') }}</x-alert>
+                        @else
+                            <form method="POST" action="{{ route('employer.applications.shortlist', $application) }}" class="mt-4">
+                                @csrf
 
-                            @if ($isShortlisted)
-                                <x-button type="submit" variant="danger" class="w-full">{{ __('Remove from shortlist') }}</x-button>
-                            @else
-                                <x-button type="submit" variant="orange" class="w-full">
-                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                        <path d="M5 3.75A1.75 1.75 0 0 1 6.75 2h6.5A1.75 1.75 0 0 1 15 3.75v13.5a.75.75 0 0 1-1.14.64L10 15.5l-3.86 2.39A.75.75 0 0 1 5 17.25V3.75Z" />
-                                    </svg>
-                                    {{ __('Short List Candidate') }}
-                                </x-button>
-                            @endif
-                        </form>
+                                @if ($isShortlisted)
+                                    <x-button type="submit" variant="danger" class="w-full">{{ __('Remove from shortlist') }}</x-button>
+                                @else
+                                    <x-button type="submit" variant="orange" class="w-full">
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path d="M5 3.75A1.75 1.75 0 0 1 6.75 2h6.5A1.75 1.75 0 0 1 15 3.75v13.5a.75.75 0 0 1-1.14.64L10 15.5l-3.86 2.39A.75.75 0 0 1 5 17.25V3.75Z" />
+                                        </svg>
+                                        {{ __('Short List Candidate') }}
+                                    </x-button>
+                                @endif
+                            </form>
+                        @endif
                     </x-card>
                 @endif
 

@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Student\StoreHousingInquiryRequest;
 use App\Models\HousingInquiry;
 use App\Models\Property;
+use App\Notifications\HousingInquiryReceivedNotification;
+use App\Notifications\HousingInquiryStatusUpdatedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -55,6 +57,14 @@ class HousingInquiryController extends Controller
             (int) $request->validated('guests'),
         );
 
+        if ($inquiry->wasRecentlyCreated) {
+            $property->loadMissing('hostProfile.user');
+
+            if ($host = $property->hostProfile?->user) {
+                $host->notify(new HousingInquiryReceivedNotification($inquiry));
+            }
+        }
+
         $message = $inquiry->wasRecentlyCreated
             ? __('Housing inquiry sent.')
             : __('You have already enquired about this home.');
@@ -73,6 +83,12 @@ class HousingInquiryController extends Controller
         abort_unless($inquiry->isWithdrawable(), 403);
 
         $withdrawHousingInquiry->handle($inquiry);
+
+        $inquiry->loadMissing(['property.hostProfile.user', 'studentProfile.user']);
+
+        if ($host = $inquiry->property?->hostProfile?->user) {
+            $host->notify(new HousingInquiryStatusUpdatedNotification($inquiry->refresh()));
+        }
 
         return back()->with('status', __('Housing inquiry withdrawn.'));
     }

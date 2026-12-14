@@ -148,6 +148,46 @@
         </form>
     </x-card>
 
+    <x-card :title="__('Accommodation reserve deposit')" :description="__('Set the amount a jobseeker pays to reserve accommodation, and how much is refundable if the reservation is cancelled under the reserve terms.')">
+        <form method="POST" action="{{ route('admin.settings.accommodation-reserve.update') }}" class="space-y-5">
+            @csrf
+            @method('PUT')
+
+            <div class="grid gap-5 sm:grid-cols-2">
+                <x-input
+                    name="accommodation_amount"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    :label="__('Deposit amount (:currency)', ['currency' => $accommodationCurrency])"
+                    :value="old('accommodation_amount', number_format($accommodationAmountMinor / 100, 2, '.', ''))"
+                    :hint="__('Total charged to reserve accommodation. New reservations use this amount; existing reservations keep theirs.')"
+                    required
+                />
+
+                <x-input
+                    name="accommodation_refundable_amount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    :label="__('Refundable amount (:currency)', ['currency' => $accommodationCurrency])"
+                    :value="old('accommodation_refundable_amount', number_format($accommodationRefundableMinor / 100, 2, '.', ''))"
+                    :hint="__('Returned when a reservation is cancelled under the reserve terms. Must not exceed the deposit.')"
+                    required
+                />
+            </div>
+
+            <x-alert type="info">
+                {{ __('Non-refundable portion: :amount. If the reservation goes ahead, nothing is refunded; if it is cancelled under the reserve terms, the refundable amount above is returned.', ['amount' => $accommodationCurrency.' '.number_format($accommodationNonRefundableMinor / 100, 2)]) }}
+            </x-alert>
+
+            <div class="flex items-center gap-3">
+                <x-button type="submit">{{ __('Save accommodation reserve deposit') }}</x-button>
+                <p class="text-sm text-ink-muted">{{ __('Current: :amount total · :refundable refundable', ['amount' => $accommodationCurrency.' '.number_format($accommodationAmountMinor / 100, 2), 'refundable' => $accommodationCurrency.' '.number_format($accommodationRefundableMinor / 100, 2)]) }}</p>
+            </div>
+        </form>
+    </x-card>
+
     <x-card :title="__('City autocomplete')" :description="__('Choose the provider used by city fields across profiles, vacancies, listings, and public filters.')">
         <form method="POST" action="{{ route('admin.settings.location-autocomplete.update') }}" class="space-y-5">
             @csrf

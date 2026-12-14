@@ -90,6 +90,7 @@ class ApplicationController extends Controller
             'isPreviewOnly' => ! $application->vacancy->hasPaidRecordAccess(),
             'match' => $match,
             'isShortlisted' => $match?->isShortlisted() ?? false,
+            'shortlistRemovalLocked' => $match !== null && $match->hasCompletedAppointmentPayment(),
         ]);
     }
 
