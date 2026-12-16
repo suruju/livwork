@@ -43,6 +43,7 @@ class SettingsController extends Controller
             'accommodationAmountMinor' => $accommodationReservePricing->amountMinor(),
             'accommodationRefundableMinor' => $accommodationReservePricing->refundableMinor(),
             'accommodationNonRefundableMinor' => $accommodationReservePricing->nonRefundableMinor(),
+            'accommodationHostReleaseMinor' => $accommodationReservePricing->hostReleaseMinor(),
             'accommodationCurrency' => $accommodationReservePricing->currency(),
         ]);
     }
@@ -102,6 +103,9 @@ class SettingsController extends Controller
         $accommodationReservePricing->update(
             (int) round((float) $validated['accommodation_amount'] * 100),
             (int) round((float) $validated['accommodation_refundable_amount'] * 100),
+            isset($validated['accommodation_host_release_amount']) && $validated['accommodation_host_release_amount'] !== null
+                ? (int) round((float) $validated['accommodation_host_release_amount'] * 100)
+                : null,
         );
 
         return back()->with('status', __('Accommodation reserve deposit updated.'));

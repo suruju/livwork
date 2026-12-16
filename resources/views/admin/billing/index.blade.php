@@ -428,6 +428,12 @@
                                     >
                                         @csrf
                                         @method('PATCH')
+                                        @if ($payment->gateway === 'fonepay' && $payment->gateway_mode !== 'demo')
+                                            <label class="mb-2 flex items-start gap-2 text-xs text-ink-muted">
+                                                <input type="checkbox" name="external_confirmation" value="1" required class="mt-0.5 h-4 w-4 rounded border-line bg-panel text-brand-600 focus:ring-brand-500/20">
+                                                <span>{{ __('I confirm this amount was returned via the Fonepay portal.') }}</span>
+                                            </label>
+                                        @endif
                                         <x-button type="submit" variant="danger">{{ __('Refund :amount', ['amount' => $payment->refundableLabel()]) }}</x-button>
                                     </form>
                                 @else

@@ -109,6 +109,9 @@
                                                 <p class="mt-1 text-sm text-ink-muted">{{ $property->city }}, {{ $property->country }}</p>
                                                 <div class="mt-2 flex flex-wrap gap-2">
                                                     <x-badge :variant="$property->status->badgeVariant()">{{ $property->status->label() }}</x-badge>
+                                                    @if ($property->isReserved())
+                                                        <x-badge variant="danger">{{ __('Reserved') }}</x-badge>
+                                                    @endif
                                                     <x-badge>{{ trans_choice(':count photo|:count photos', $property->images->count()) }}</x-badge>
                                                 </div>
                                             </div>
@@ -184,7 +187,12 @@
                                                 <p class="mt-1 truncate text-sm text-ink-muted">{{ $inquiry->property->title }}</p>
                                             </div>
 
-                                            <x-badge :variant="$inquiry->status->badgeVariant()">{{ $inquiry->status->label() }}</x-badge>
+                                            <div class="flex shrink-0 flex-wrap justify-end gap-2">
+                                                @if (in_array($inquiry->property_id.'-'.$inquiry->student_profile_id, $reservedInquiryKeys, true))
+                                                    <x-badge variant="danger">{{ __('Reserved') }}</x-badge>
+                                                @endif
+                                                <x-badge :variant="$inquiry->status->badgeVariant()">{{ $inquiry->status->label() }}</x-badge>
+                                            </div>
                                         </div>
 
                                         <p class="mt-2 text-xs text-ink-muted">{{ __('Move-in :date', ['date' => $inquiry->move_in_date->format('j M Y')]) }}</p>

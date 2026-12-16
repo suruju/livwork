@@ -32,9 +32,11 @@ class NotificationPresenter
 
         return match ($user->role) {
             UserRole::Student => $this->studentUrl($notification, $data),
-            UserRole::Admin => $meetingRequestId
-                ? route('admin.meeting-requests.show', $meetingRequestId)
-                : route('admin.dashboard'),
+            UserRole::Admin => isset($data['accommodation_reservation_id'])
+                ? route('admin.reservation-cancellations.index')
+                : ($meetingRequestId
+                    ? route('admin.meeting-requests.show', $meetingRequestId)
+                    : route('admin.dashboard')),
             UserRole::Employer => $this->employerUrl($notification, $vacancyId),
             UserRole::Host => $this->hostUrl($notification, $data),
         };

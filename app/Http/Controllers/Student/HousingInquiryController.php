@@ -7,11 +7,15 @@ use App\Actions\Student\WithdrawHousingInquiry;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Student\StoreHousingInquiryMessageRequest;
 use App\Http\Requests\Student\StoreHousingInquiryRequest;
+use App\Models\AccommodationReservation;
 use App\Models\HousingInquiry;
 use App\Models\Property;
 use App\Notifications\HousingInquiryMessageReceivedNotification;
 use App\Notifications\HousingInquiryReceivedNotification;
 use App\Notifications\HousingInquiryStatusUpdatedNotification;
+use App\Services\Payments\AccommodationReservePricing;
+use App\Services\Payments\FonepayGateway;
+use App\Services\Payments\PayPalGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -32,16 +36,31 @@ class HousingInquiryController extends Controller
         ]);
     }
 
-    public function show(Request $request, HousingInquiry $inquiry): View
+    public function show(Request $request, HousingInquiry $inquiry, AccommodationReservePricing $pricing, PayPalGateway $payPal, FonepayGateway $fonepay): View
     {
         $this->ensureOwnership($request, $inquiry);
 
         $inquiry->load(['property.hostProfile.user', 'property.images', 'messages.sender', 'studentProfile.user']);
         $this->ensureInitialMessage($inquiry);
 
+        $reservation = AccommodationReservation::query()
+            ->with('payment')
+            ->where('property_id', $inquiry->property_id)
+            ->where('user_id', $request->user()->id)
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->latest('id')
+            ->first();
+
         return view('student.housing-inquiries.show', [
             'inquiry' => $inquiry,
             'chatOpen' => $request->boolean('chat'),
+            'reservation' => $reservation,
+            'protectionEnabled' => $pricing->enabled(),
+            'protectionAmountLabel' => $pricing->amountLabel(),
+            'protectionHostReleaseLabel' => $pricing->formatAmount(min($pricing->hostReleaseMinor(), $pricing->amountMinor())),
+            'protectionRemainderLabel' => $pricing->formatAmount(max(0, $pricing->amountMinor() - min($pricing->hostReleaseMinor(), $pricing->amountMinor()))),
+            'paypalConfigured' => $payPal->isConfigured(),
+            'fonepayConfigured' => $fonepay->isConfigured(),
         ]);
     }
 

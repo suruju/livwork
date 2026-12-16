@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\PropertyStatus;
 use App\Enums\UserRole;
+use App\Models\AccommodationReservation;
 use App\Models\HostProfile;
 use App\Models\Property;
 use App\Models\PropertyImage;
@@ -51,6 +52,20 @@ class HostPropertyTest extends TestCase
             ->assertSee('aria-label="'.__('Close').'"', false)
             ->assertSee('aria-label="'.__('Submit for review').'"', false)
             ->assertSee('aria-label="'.__('Delete').'"', false);
+    }
+
+    public function test_host_listings_show_reserved_badge_when_property_is_reserved(): void
+    {
+        $host = $this->host();
+        $property = $this->propertyFor($host, ['title' => 'Reserved room', 'status' => PropertyStatus::Published]);
+
+        AccommodationReservation::factory()->confirmed()->create(['property_id' => $property->id]);
+
+        $this->actingAs($host)
+            ->get(route('host.properties.index'))
+            ->assertOk()
+            ->assertSee('Reserved room')
+            ->assertSee('Reserved');
     }
 
     public function test_verified_host_can_create_a_draft_property(): void
@@ -123,6 +138,11 @@ class HostPropertyTest extends TestCase
         $this->assertSame(725, $property->monthly_rent);
         $this->assertTrue($property->bills_included);
         $this->assertSame(['wifi', 'laundry', 'heating'], $property->amenities);
+        $this->assertDatabaseHas('property_submission_histories', [
+            'property_id' => $property->id,
+            'actor_id' => $host->id,
+            'action' => 'edited',
+        ]);
     }
 
     public function test_verified_host_cannot_update_another_hosts_property(): void
@@ -204,7 +224,7 @@ class HostPropertyTest extends TestCase
 
         $this->actingAs($host)
             ->post(route('host.properties.store'), $this->propertyPayload(['accepts_reservations' => 1]))
-            ->assertSessionHasErrors(['cancellation_policy', 'check_in_time', 'check_out_time', 'max_advance_reservation_months']);
+            ->assertSessionHasErrors(['cancellation_policy', 'max_advance_reservation_months']);
 
         $this->assertDatabaseCount('properties', 0);
     }
@@ -252,8 +272,6 @@ class HostPropertyTest extends TestCase
             'safety_features' => ['smoke_alarm'],
             'accepts_reservations' => true,
             'cancellation_policy' => 'flexible',
-            'check_in_time' => '14:00:00',
-            'check_out_time' => '10:00:00',
         ]);
 
         $this->get(route('housing.show', $property))
@@ -263,7 +281,6 @@ class HostPropertyTest extends TestCase
             ->assertSee('Furnished')
             ->assertSee('Smoke alarm')
             ->assertSee('Owner-declared features, not independently verified')
-            ->assertSee('Check-in from')
             ->assertSee('Free cancellation until a few days before arrival.')
             ->assertDontSee('12 Secret Street')
             ->assertDontSee('53.4808');
@@ -362,7 +379,7 @@ class HostPropertyTest extends TestCase
         $this->assertDatabaseCount('properties', 0);
     }
 
-    public function test_published_property_shows_area_and_google_maps_button_on_public_page(): void
+    public function test_published_property_shows_area_on_public_page_without_location_card(): void
     {
         $host = $this->host();
         $property = $this->propertyFor($host);
@@ -376,8 +393,8 @@ class HostPropertyTest extends TestCase
         $this->get(route('housing.show', $property))
             ->assertOk()
             ->assertSee('15 × 16 ft · 240 sq ft')
-            ->assertSee('View on Google Maps')
-            ->assertSee('https://maps.app.goo.gl/abcXYZ123', false);
+            ->assertDontSee('View on Google Maps')
+            ->assertDontSee('https://maps.app.goo.gl/abcXYZ123', false);
     }
 
     public function test_property_without_google_maps_link_shows_no_map_button_on_public_page(): void

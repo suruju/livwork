@@ -26,6 +26,22 @@ class DashboardController extends Controller
         $inquiryQuery = HousingInquiry::query()
             ->whereHas('property', fn ($query) => $query->where('host_profile_id', $hostProfile->id));
 
+        $recentInquiries = $inquiryQuery
+            ->with(['property', 'studentProfile.user'])
+            ->latest()
+            ->latest('id')
+            ->take(3)
+            ->get();
+
+        $reservedInquiryKeys = AccommodationReservation::query()
+            ->where('status', AccommodationReservationStatus::Confirmed->value)
+            ->whereDate('check_out', '>=', now()->toDateString())
+            ->whereIn('property_id', $recentInquiries->pluck('property_id'))
+            ->whereIn('student_profile_id', $recentInquiries->pluck('student_profile_id'))
+            ->get(['property_id', 'student_profile_id'])
+            ->map(fn (AccommodationReservation $reservation): string => $reservation->property_id.'-'.$reservation->student_profile_id)
+            ->all();
+
         return view('host.dashboard', [
             'hostProfile' => $hostProfile,
             'liveCount' => (int) ($statusCounts[PropertyStatus::Published->value] ?? 0),
@@ -41,14 +57,13 @@ class DashboardController extends Controller
                 ->whereHas('property', fn ($query) => $query->where('host_profile_id', $hostProfile->id))
                 ->where('status', AccommodationReservationStatus::Pending->value)
                 ->count(),
-            'recentInquiries' => $inquiryQuery
-                ->with(['property', 'studentProfile.user'])
-                ->latest()
-                ->latest('id')
-                ->take(3)
-                ->get(),
+            'recentInquiries' => $recentInquiries,
+            'reservedInquiryKeys' => $reservedInquiryKeys,
             'recentProperties' => $hostProfile->properties()
                 ->with(['images'])
+                ->withCount(['accommodationReservations as confirmed_reservations_count' => fn ($query) => $query
+                    ->where('status', AccommodationReservationStatus::Confirmed->value)
+                    ->whereDate('check_out', '>=', now()->toDateString())])
                 ->latest()
                 ->latest('id')
                 ->take(3)

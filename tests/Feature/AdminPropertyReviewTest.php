@@ -24,6 +24,44 @@ class AdminPropertyReviewTest extends TestCase
         Queue::fake();
     }
 
+    public function test_admin_cannot_approve_a_draft_listing_directly(): void
+    {
+        $host = User::factory()->student()->verifiedHost()->create();
+        $hostProfile = $host->hostProfile()->first()
+            ?? HostProfile::factory()->for($host)->create();
+        $property = Property::factory()->for($hostProfile)->create([
+            'status' => PropertyStatus::Draft,
+        ]);
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.properties.approve', $property))
+            ->assertSessionHasErrors('property');
+
+        $this->assertSame(PropertyStatus::Draft, $property->fresh()->status);
+    }
+
+    public function test_admin_detail_shows_reservation_eligibility_commitment_and_completeness(): void
+    {
+        [, $property] = $this->submittedListing();
+
+        $property->update([
+            'accepts_reservations' => true,
+            'protection_agreement_accepted_at' => now(),
+            'cancellation_policy' => 'flexible',
+        ]);
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.properties.show', $property))
+            ->assertOk()
+            ->assertSee('Reservation and protection')
+            ->assertSee('Protected reservation eligible')
+            ->assertSee('Owner commitment')
+            ->assertSee('Listing completeness');
+    }
+
     public function test_admin_can_review_the_pending_queue_and_approve_a_submission(): void
     {
         [$host, $property] = $this->submittedListing();

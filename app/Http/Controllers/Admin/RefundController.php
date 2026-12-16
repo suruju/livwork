@@ -55,9 +55,9 @@ class RefundController extends Controller
         ]);
     }
 
-    public function refund(AppointmentPayment $payment, RefundAppointmentPayment $refunder): RedirectResponse
+    public function refund(Request $request, AppointmentPayment $payment, RefundAppointmentPayment $refunder): RedirectResponse
     {
-        $reference = $refunder->handle($payment);
+        $reference = $refunder->handle($payment, $request->user(), $request->boolean('external_confirmation'));
 
         if ($reference === null) {
             return back()->withErrors(['gateway' => __('The refund could not be processed by the payment gateway. Please try again.')]);

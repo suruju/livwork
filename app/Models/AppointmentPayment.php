@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'gateway_reference',
     'capture_reference',
     'refund_reference',
+    'refunded_by',
     'prn',
     'scheduled_for',
     'reminder_two_days_at',
@@ -87,6 +88,11 @@ class AppointmentPayment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function refundedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'refunded_by');
     }
 
     public function isPending(): bool

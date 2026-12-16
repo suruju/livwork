@@ -66,7 +66,12 @@
                             </td>
 
                             <td class="whitespace-nowrap px-4 py-4">
-                                <x-badge :variant="$property->status->badgeVariant()">{{ $property->status->label() }}</x-badge>
+                                <div class="flex flex-wrap gap-2">
+                                    <x-badge :variant="$property->status->badgeVariant()">{{ $property->status->label() }}</x-badge>
+                                    @if ($property->isReserved())
+                                        <x-badge variant="danger">{{ __('Reserved') }}</x-badge>
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="whitespace-nowrap px-4 py-4 text-ink-muted">{{ $property->city }}, {{ $property->country }}</td>

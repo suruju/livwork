@@ -178,6 +178,11 @@ class Property extends Model
         return $this->hasMany(HousingInquiry::class);
     }
 
+    public function accommodationReservations(): HasMany
+    {
+        return $this->hasMany(AccommodationReservation::class);
+    }
+
     public function reviewedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
@@ -219,6 +224,29 @@ class Property extends Model
     public function isListed(): bool
     {
         return $this->status === PropertyStatus::Published;
+    }
+
+    /**
+     * Whether this home is currently reserved: confirmed reservations for
+     * current/future stays have reached the listing capacity
+     * (`available_rooms`, default 1). Uses the
+     * `confirmed_reservations_count` attribute when the board/detail
+     * queries have added it via withCount, avoiding per-card queries.
+     */
+    public function isReserved(): bool
+    {
+        // Read the raw attributes array: getAttribute() throws under strict
+        // attribute mode when the withCount alias was not selected.
+        $confirmedCount = $this->attributes['confirmed_reservations_count'] ?? null;
+
+        if ($confirmedCount === null) {
+            $confirmedCount = $this->accommodationReservations()
+                ->where('status', 'confirmed')
+                ->whereDate('check_out', '>=', now()->toDateString())
+                ->count();
+        }
+
+        return (int) $confirmedCount >= max(1, (int) ($this->available_rooms ?? 1));
     }
 
     public function isOwnedBy(User $user): bool

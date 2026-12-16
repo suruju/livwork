@@ -9,6 +9,7 @@ use App\Http\Controllers\JobBoardController;
 use App\Http\Controllers\LocationAutocompleteController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PropertyBoardController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,13 @@ Route::get('/jobs/{vacancy}', [JobBoardController::class, 'show'])->name('jobs.s
 
 Route::get('/housing', [PropertyBoardController::class, 'index'])->name('housing.index');
 Route::get('/housing/{property}', [PropertyBoardController::class, 'show'])->name('housing.show');
+
+Route::post('/payments/webhooks/paypal', [PaymentWebhookController::class, 'paypal'])
+    ->middleware('throttle:60,1')
+    ->name('payments.webhooks.paypal');
+Route::post('/payments/webhooks/fonepay', [PaymentWebhookController::class, 'fonepay'])
+    ->middleware('throttle:60,1')
+    ->name('payments.webhooks.fonepay');
 
 Route::get('/pages/{page:slug}', [PageController::class, 'show'])->name('pages.show');
 

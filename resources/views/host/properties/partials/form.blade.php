@@ -223,9 +223,9 @@
             </span>
         </label>
 
-        <div class="mt-5 max-w-sm" x-show="advanceBooking" x-cloak>
-            <x-input name="max_advance_booking_months" type="number" :label="__('Maximum advance booking (months)')" :value="$property?->max_advance_booking_months" min="1" max="36" required />
-        </div>
+            <div class="mt-5 max-w-sm" x-show="advanceBooking" x-cloak>
+                <x-input name="max_advance_booking_months" type="number" :label="__('Maximum advance booking (months)')" :value="$property?->max_advance_booking_months" min="1" max="36" x-bind:required="advanceBooking" x-bind:disabled="!advanceBooking" />
+            </div>
     </x-card>
 
     <x-card :title="__('Amenities and facilities')" :description="__('Show what is available. Only tick what students can really use.')">
@@ -316,18 +316,15 @@
 
         <div x-show="acceptsReservations" x-cloak class="mt-5 space-y-5">
             <div class="grid gap-5 sm:grid-cols-2">
-                <x-input name="max_advance_reservation_months" type="number" :label="__('Maximum advance reservation (months)')" :value="$property?->max_advance_reservation_months" min="1" max="36" required />
+                <x-input name="max_advance_reservation_months" type="number" :label="__('Maximum advance reservation (months)')" :value="$property?->max_advance_reservation_months" min="1" max="36" x-bind:required="acceptsReservations" x-bind:disabled="!acceptsReservations" />
 
-                <x-select name="cancellation_policy" :label="__('Cancellation policy')" required>
+                <x-select name="cancellation_policy" :label="__('Cancellation policy')" x-bind:required="acceptsReservations" x-bind:disabled="!acceptsReservations">
                     <option value="">{{ __('Select cancellation policy') }}</option>
                     @foreach ($cancellationPolicies as $value => $label)
                         <option value="{{ $value }}" @selected(old('cancellation_policy', $property?->cancellation_policy?->value) === $value)>{{ $label }}</option>
                     @endforeach
                 </x-select>
 
-                <x-input name="check_in_time" type="time" :label="__('Check-in time')" :value="$timeValue($property?->check_in_time)" required />
-                <x-input name="latest_check_in_time" type="time" :label="__('Latest check-in time (optional)')" :value="$timeValue($property?->latest_check_in_time)" />
-                <x-input name="check_out_time" type="time" :label="__('Check-out time')" :value="$timeValue($property?->check_out_time)" required />
                 <x-input name="key_collection_arrangement" :label="__('Key collection / access')" :value="$property?->key_collection_arrangement" maxlength="190" placeholder="{{ __('e.g. Meet at the front door, or lockbox by arrangement') }}" />
                 <x-input name="arrival_communication_preference" :label="__('Arrival-day contact preference')" :value="$property?->arrival_communication_preference" maxlength="190" placeholder="{{ __('e.g. Message on the day to confirm arrival time') }}" />
             </div>

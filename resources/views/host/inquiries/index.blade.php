@@ -67,7 +67,12 @@
                             </td>
 
                             <td class="px-4 py-4">
-                                <x-badge :variant="$inquiry->status->badgeVariant()">{{ $inquiry->status->label() }}</x-badge>
+                                <div class="flex flex-wrap gap-2">
+                                    <x-badge :variant="$inquiry->status->badgeVariant()">{{ $inquiry->status->label() }}</x-badge>
+                                    @if (in_array($inquiry->property_id.'-'.$inquiry->student_profile_id, $reservedInquiryKeys, true))
+                                        <x-badge variant="danger">{{ __('Reserved') }}</x-badge>
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="whitespace-nowrap px-4 py-4 text-ink-muted">{{ $inquiry->move_in_date->format('j M Y') }}</td>

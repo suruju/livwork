@@ -6,6 +6,7 @@ use App\Actions\Admin\ReviewProperty;
 use App\Enums\PropertyStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Property;
+use App\Services\Housing\ListingCompleteness;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -56,7 +57,7 @@ class PropertyController extends Controller
         ]);
     }
 
-    public function show(Property $property): View
+    public function show(Property $property, ListingCompleteness $completeness): View
     {
         $property->load([
             'hostProfile.user',
@@ -67,6 +68,7 @@ class PropertyController extends Controller
 
         return view('admin.properties.show', [
             'property' => $property,
+            'completenessMissing' => $completeness->missing($property),
         ]);
     }
 

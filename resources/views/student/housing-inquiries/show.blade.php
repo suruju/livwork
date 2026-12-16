@@ -112,6 +112,10 @@
                     @endif
                 </x-card>
 
+                @if ($property->isListed() && $property->accepts_reservations)
+                    @include('housing.partials.reserve-card')
+                @endif
+
                 <x-card :title="__('Home summary')">
                     <p class="text-sm leading-6 text-ink-muted">{{ $property->summary }}</p>
 

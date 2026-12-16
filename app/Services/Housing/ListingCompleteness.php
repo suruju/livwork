@@ -51,14 +51,6 @@ class ListingCompleteness
                 $missing[] = __('Cancellation policy');
             }
 
-            if (blank($property->check_in_time)) {
-                $missing[] = __('Check-in time');
-            }
-
-            if (blank($property->check_out_time)) {
-                $missing[] = __('Check-out time');
-            }
-
             if ($property->protection_agreement_accepted_at === null) {
                 $missing[] = __('Reservation commitment agreement');
             }

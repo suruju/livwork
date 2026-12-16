@@ -106,7 +106,9 @@ class Vacancy extends Model
 
     public function qualifiedJobMatches(): HasMany
     {
-        return $this->hasMany(JobMatch::class)->recommended();
+        return $this->hasMany(JobMatch::class)
+            ->recommended()
+            ->whereHas('studentProfile', fn (Builder $query): Builder => $query->hasQualificationDetails());
     }
 
     public function previewStudentProfile(): BelongsTo

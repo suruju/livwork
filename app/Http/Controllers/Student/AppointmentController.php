@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Student;
 
+use App\Actions\Student\CompleteAppointmentPayment;
 use App\Actions\Student\CreateAppointmentPayment;
 use App\Enums\AppointmentPaymentStatus;
 use App\Http\Controllers\Controller;
@@ -11,11 +12,10 @@ use App\Models\User;
 use App\Notifications\AppointmentRejectedNotification;
 use App\Notifications\AppointmentReminderNotification;
 use App\Notifications\AppointmentRescheduledNotification;
-use App\Notifications\AppointmentScheduledMailNotification;
-use App\Notifications\AppointmentScheduledNotification;
 use App\Notifications\MeetingAppointmentRequestedNotification;
 use App\Services\Payments\AppointmentDepositPricing;
 use App\Services\Payments\FonepayGateway;
+use App\Services\Payments\PaymentSettings;
 use App\Services\Payments\PayPalGateway;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -32,6 +32,8 @@ class AppointmentController extends Controller
         private FonepayGateway $fonepay,
         private CreateAppointmentPayment $createPayment,
         private AppointmentDepositPricing $appointmentPricing,
+        private PaymentSettings $paymentSettings,
+        private CompleteAppointmentPayment $completePayment,
     ) {}
 
     public function index(Request $request): View
@@ -142,13 +144,18 @@ class AppointmentController extends Controller
             ? $this->payPal->isConfigured()
             : $this->fonepay->isConfigured();
 
+        if (! $gatewayConfigured && ! $this->paymentSettings->allowDemo()) {
+            return redirect()->route('student.appointments.schedule', $matched->id)
+                ->withErrors(['gateway' => __('Payments are not available right now. Please try again later.')]);
+        }
+
         try {
             $payment = $this->createPayment->handle(
                 $request->user(),
                 $matched,
                 $meetingRequest,
                 $data['gateway'],
-                $gatewayConfigured ? 'sandbox' : 'demo',
+                $gatewayConfigured ? $this->paymentSettings->mode() : 'demo',
                 Carbon::parse($data['scheduled_for']),
             );
         } catch (\Throwable) {
@@ -238,6 +245,7 @@ class AppointmentController extends Controller
     public function demo(Request $request, AppointmentPayment $payment): View|RedirectResponse
     {
         $this->ensureOwned($request, $payment);
+        $this->ensureDemoPayment($payment);
 
         if ($this->paymentWasRejected($request, $payment)) {
             return redirect()->route('student.appointments.index')
@@ -254,6 +262,7 @@ class AppointmentController extends Controller
     public function demoApprove(Request $request, AppointmentPayment $payment): RedirectResponse
     {
         $this->ensureOwned($request, $payment);
+        $this->ensureDemoPayment($payment);
 
         if ($this->paymentWasRejected($request, $payment)) {
             return redirect()->route('student.appointments.index')
@@ -333,34 +342,17 @@ class AppointmentController extends Controller
 
     private function markPaid(AppointmentPayment $payment, ?string $reference, ?string $captureReference = null): void
     {
-        $payment->update([
-            'status' => AppointmentPaymentStatus::Paid,
-            'gateway_reference' => $reference ?? $payment->gateway_reference,
-            'capture_reference' => $captureReference ?? $payment->capture_reference,
-            'paid_at' => now(),
-        ]);
+        $this->completePayment->handle($payment, $reference, $captureReference);
+    }
 
-        $payment->user
-            ->notifications()
-            ->where('id', $payment->notification_id)
-            ->first()
-            ?->markAsRead();
-
-        $payment->loadMissing(['company.user']);
-
-        $recipients = collect([$payment->company?->user])
-            ->merge(User::query()->adminsWithSegment('meeting_requests')->get())
-            ->filter()
-            ->unique('id')
-            ->values();
-
-        if ($recipients->isNotEmpty()) {
-            // Bell first: the synchronous database notification must exist
-            // at once for the employer/admin header bells. The queued mail
-            // notification is sent after and can never delay it.
-            Notification::send($recipients, new AppointmentScheduledNotification($payment));
-            Notification::send($recipients, new AppointmentScheduledMailNotification($payment));
-        }
+    /**
+     * Demo approval may only ever complete a payment that was created in
+     * demo mode, and only while demo payments are allowed. This closes the
+     * self-approval bypass for sandbox/live pending payments.
+     */
+    private function ensureDemoPayment(AppointmentPayment $payment): void
+    {
+        abort_unless($payment->gateway_mode === 'demo' && $this->paymentSettings->allowDemo(), 403);
     }
 
     private function redirectScheduled(?AppointmentPayment $payment = null): RedirectResponse

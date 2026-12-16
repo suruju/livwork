@@ -175,6 +175,16 @@
                     :hint="__('Returned when a reservation is cancelled under the reserve terms. Must not exceed the deposit.')"
                     required
                 />
+
+                <x-input
+                    name="accommodation_host_release_amount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    :label="__('Owner release on arrival (:currency)', ['currency' => $accommodationCurrency])"
+                    :value="old('accommodation_host_release_amount', number_format($accommodationHostReleaseMinor / 100, 2, '.', ''))"
+                    :hint="__('Released to the property owner after the student lands and confirms the home matches the listing. Capped at the protection amount paid; any remainder is refunded to the student.')"
+                />
             </div>
 
             <x-alert type="info">

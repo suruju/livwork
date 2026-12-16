@@ -17,7 +17,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'status',
     'amount',
     'currency',
+    'gateway',
+    'gateway_mode',
     'payment_reference',
+    'gateway_reference',
+    'capture_reference',
+    'refund_reference',
+    'prn',
     'paid_at',
 ])]
 class VacancyUnlock extends Model

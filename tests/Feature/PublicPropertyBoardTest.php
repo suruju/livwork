@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AccommodationReservationStatus;
+use App\Models\AccommodationReservation;
 use App\Models\Property;
 use App\Models\PropertyImage;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -158,6 +160,53 @@ class PublicPropertyBoardTest extends TestCase
             ->assertSee('7 photos')
             ->assertSee('+2')
             ->assertSee('More photos');
+    }
+
+    public function test_confirmed_reservation_shows_prominent_reserved_badge_on_board_and_detail(): void
+    {
+        $property = Property::factory()->published()->create([
+            'title' => 'Reserved sunny room',
+            'available_rooms' => 1,
+        ]);
+        AccommodationReservation::factory()
+            ->for($property)
+            ->confirmed()
+            ->create();
+
+        $this->get(route('housing.index'))
+            ->assertOk()
+            ->assertSee('Reserved sunny room')
+            ->assertSee('Reserved')
+            ->assertSee('bg-rose-600', false);
+
+        $this->get(route('housing.show', $property))
+            ->assertOk()
+            ->assertSee('Reserved')
+            ->assertSee('bg-rose-600', false)
+            ->assertDontSee('Reserve this home')
+            ->assertDontSee('Enquire about this room')
+            ->assertDontSee('About your host')
+            ->assertDontSee('View on Google Maps');
+    }
+
+    public function test_pending_reservation_does_not_show_reserved_badge(): void
+    {
+        $property = Property::factory()->published()->create([
+            'title' => 'Pending only room',
+            'available_rooms' => 1,
+        ]);
+        AccommodationReservation::factory()
+            ->for($property)
+            ->create(['status' => AccommodationReservationStatus::Pending]);
+
+        $this->get(route('housing.index'))
+            ->assertOk()
+            ->assertSee('Pending only room')
+            ->assertDontSee('Reserved');
+
+        $this->get(route('housing.show', $property))
+            ->assertOk()
+            ->assertDontSee('Reserved');
     }
 
     public function test_property_page_escapes_user_supplied_content(): void

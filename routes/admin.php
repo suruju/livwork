@@ -1,12 +1,15 @@
 <?php
 
+use App\Http\Controllers\Admin\AccommodationReservationPaymentController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GoogleLoginController;
 use App\Http\Controllers\Admin\MeetingRequestController;
 use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\Admin\PaymentModeController;
 use App\Http\Controllers\Admin\PropertyController;
 use App\Http\Controllers\Admin\RefundController;
+use App\Http\Controllers\Admin\ReservationCancellationController;
 use App\Http\Controllers\Admin\RoleManagementController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
@@ -65,6 +68,8 @@ Route::middleware(['auth', 'role:admin'])
         Route::middleware('admin.segment:housing,view')->group(function () {
             Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
             Route::get('/properties/{property}', [PropertyController::class, 'show'])->name('properties.show');
+            Route::get('/accommodation-payments', [AccommodationReservationPaymentController::class, 'index'])->name('accommodation-payments.index');
+            Route::get('/reservation-cancellations', [ReservationCancellationController::class, 'index'])->name('reservation-cancellations.index');
         });
 
         Route::middleware('admin.segment:housing,manage')->group(function () {
@@ -73,6 +78,11 @@ Route::middleware(['auth', 'role:admin'])
             Route::patch('/properties/{property}/request-changes', [PropertyController::class, 'requestChanges'])->name('properties.requestChanges');
             Route::patch('/properties/{property}/suspend', [PropertyController::class, 'suspend'])->name('properties.suspend');
             Route::patch('/properties/{property}/reactivate', [PropertyController::class, 'reactivate'])->name('properties.reactivate');
+            Route::patch('/accommodation-payments/{payment}/release', [AccommodationReservationPaymentController::class, 'release'])->name('accommodation-payments.release');
+            Route::patch('/accommodation-payments/{payment}/refund', [AccommodationReservationPaymentController::class, 'refund'])->name('accommodation-payments.refund');
+            Route::patch('/reservation-cancellations/{reservation}/request-confirmation', [ReservationCancellationController::class, 'requestSeekerConfirmation'])->name('reservation-cancellations.request-confirmation');
+            Route::patch('/reservation-cancellations/{reservation}/confirm-cancellation', [ReservationCancellationController::class, 'confirmCancellation'])->name('reservation-cancellations.confirm-cancellation');
+            Route::patch('/reservation-cancellations/{reservation}/reject', [ReservationCancellationController::class, 'reject'])->name('reservation-cancellations.reject');
         });
 
         Route::middleware('admin.segment:pages,view')->group(function () {
@@ -93,6 +103,22 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::middleware('admin.segment:google_login,manage')->group(function () {
             Route::put('/services/google-login', [GoogleLoginController::class, 'update'])->name('services.google-login.update');
+        });
+
+        Route::middleware('admin.segment:payment_mode_paypal,view')->group(function () {
+            Route::get('/payment-mode/paypal', [PaymentModeController::class, 'editPayPal'])->name('payment-mode.paypal.edit');
+        });
+
+        Route::middleware('admin.segment:payment_mode_paypal,manage')->group(function () {
+            Route::put('/payment-mode/paypal', [PaymentModeController::class, 'updatePayPal'])->name('payment-mode.paypal.update');
+        });
+
+        Route::middleware('admin.segment:payment_mode_fonepay,view')->group(function () {
+            Route::get('/payment-mode/fonepay', [PaymentModeController::class, 'editFonepay'])->name('payment-mode.fonepay.edit');
+        });
+
+        Route::middleware('admin.segment:payment_mode_fonepay,manage')->group(function () {
+            Route::put('/payment-mode/fonepay', [PaymentModeController::class, 'updateFonepay'])->name('payment-mode.fonepay.update');
         });
 
         Route::middleware('admin.segment:settings,view')->group(function () {

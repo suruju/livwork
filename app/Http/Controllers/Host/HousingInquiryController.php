@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Host;
 
 use App\Actions\Host\UpdateHousingInquiryStatus;
+use App\Enums\AccommodationReservationStatus;
 use App\Enums\HousingInquiryStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Host\StoreHousingInquiryMessageRequest;
 use App\Http\Requests\Host\UpdateHousingInquiryStatusRequest;
+use App\Models\AccommodationReservation;
 use App\Models\HousingInquiry;
 use App\Notifications\HousingInquiryMessageReceivedNotification;
 use App\Notifications\HousingInquiryStatusUpdatedNotification;
@@ -29,16 +31,28 @@ class HousingInquiryController extends Controller
             ->groupBy('status')
             ->pluck('aggregate', 'status');
 
+        $inquiries = $baseQuery
+            ->with(['property.images', 'studentProfile.user'])
+            ->latest()
+            ->latest('id')
+            ->paginate(10);
+
+        $reservedInquiryKeys = AccommodationReservation::query()
+            ->where('status', AccommodationReservationStatus::Confirmed->value)
+            ->whereDate('check_out', '>=', now()->toDateString())
+            ->whereIn('property_id', $inquiries->pluck('property_id'))
+            ->whereIn('student_profile_id', $inquiries->pluck('student_profile_id'))
+            ->get(['property_id', 'student_profile_id'])
+            ->map(fn (AccommodationReservation $reservation): string => $reservation->property_id.'-'.$reservation->student_profile_id)
+            ->all();
+
         return view('host.inquiries.index', [
-            'inquiries' => $baseQuery
-                ->with(['property.images', 'studentProfile.user'])
-                ->latest()
-                ->latest('id')
-                ->paginate(10),
+            'inquiries' => $inquiries,
             'pendingCount' => (int) ($statusCounts[HousingInquiryStatus::Pending->value] ?? 0),
             'reviewingCount' => (int) ($statusCounts[HousingInquiryStatus::Reviewing->value] ?? 0),
             'acceptedCount' => (int) ($statusCounts[HousingInquiryStatus::Accepted->value] ?? 0),
             'totalCount' => (int) $statusCounts->sum(),
+            'reservedInquiryKeys' => $reservedInquiryKeys,
         ]);
     }
 

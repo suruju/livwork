@@ -10,6 +10,7 @@ use App\Models\AppointmentPayment;
 use App\Models\VacancyUnlock;
 use App\Services\CandidateAccess\CandidateUnlockPricing;
 use App\Services\Payments\AppointmentDepositPricing;
+use App\Services\Payments\PayPalGateway;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -199,11 +200,36 @@ class BillingController extends Controller
         ]);
     }
 
-    public function void(VacancyUnlock $unlock): RedirectResponse
+    public function void(VacancyUnlock $unlock, PayPalGateway $payPal): RedirectResponse
     {
         abort_unless($unlock->isPaid(), 422);
 
-        $unlock->update(['status' => VacancyUnlockStatus::Cancelled]);
+        $refundReference = $unlock->refund_reference;
+
+        // A real gateway capture must be refunded through the gateway;
+        // never merely flip the status (which would revoke access while
+        // keeping the employer's money). Demo/no-gateway unlocks simply
+        // void internally as before.
+        if (in_array($unlock->gateway_mode, ['sandbox', 'live'], true) && filled($unlock->capture_reference)) {
+            if ($unlock->gateway !== 'paypal' || ! $payPal->isConfigured()) {
+                return back()->withErrors(['gateway' => __('This payment cannot be refunded automatically. Refund it through the gateway portal first, then void it.')]);
+            }
+
+            try {
+                $refundReference = $payPal->refundCapture($unlock->capture_reference, $unlock->amount, $unlock->currency);
+            } catch (\Throwable) {
+                $refundReference = null;
+            }
+
+            if ($refundReference === null) {
+                return back()->withErrors(['gateway' => __('The gateway refund could not be processed. The payment was not voided.')]);
+            }
+        }
+
+        $unlock->update([
+            'status' => VacancyUnlockStatus::Cancelled,
+            'refund_reference' => $refundReference,
+        ]);
 
         return back()->with('status', __('Payment voided. The employer no longer has unlocked access to this vacancy.'));
     }
@@ -217,9 +243,9 @@ class BillingController extends Controller
         return back()->with('status', __('Payment restored. The employer can access this vacancy again.'));
     }
 
-    public function refundAppointment(AppointmentPayment $payment, RefundAppointmentPayment $refunder): RedirectResponse
+    public function refundAppointment(Request $request, AppointmentPayment $payment, RefundAppointmentPayment $refunder): RedirectResponse
     {
-        $reference = $refunder->handle($payment);
+        $reference = $refunder->handle($payment, $request->user(), $request->boolean('external_confirmation'));
 
         if ($reference === null) {
             return back()->withErrors(['gateway' => __('The refund could not be processed by the payment gateway. Please try again.')]);

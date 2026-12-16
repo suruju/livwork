@@ -27,6 +27,12 @@
                 x-data="{ lightbox: null, images: @js($property->images->pluck('url')->values()->all()) }"
                 class="relative mt-6"
             >
+                @if ($property->isReserved())
+                    <span class="absolute left-4 top-4 z-10 inline-flex items-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-sm font-bold tracking-widest text-white uppercase shadow-xl ring-2 ring-white/80">
+                        <span class="h-2.5 w-2.5 rounded-full bg-white" aria-hidden="true"></span>
+                        {{ __('Reserved') }}
+                    </span>
+                @endif
                 @if ($imageCount === 1)
                     <button
                         type="button"
@@ -161,6 +167,12 @@
                     <p class="mt-6 text-base leading-7 text-ink-muted">{{ $property->summary }}</p>
 
                     <div class="mt-6 flex flex-wrap gap-2">
+                        @if ($property->isReserved())
+                            <span class="inline-flex items-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-sm font-bold tracking-widest text-white uppercase shadow-lg ring-2 ring-rose-300">
+                                <span class="h-2.5 w-2.5 rounded-full bg-white" aria-hidden="true"></span>
+                                {{ __('Reserved') }}
+                            </span>
+                        @endif
                         @if ($property->accommodation_category)
                             <x-badge variant="violet">{{ $property->accommodation_category->label() }}</x-badge>
                         @endif
@@ -450,139 +462,10 @@
                     </dl>
                 </x-card>
 
-                @if ($property->google_maps_url || ($property->address_public && $property->address_line))
-                    <x-card :title="__('Location')">
-                        <p class="flex items-center gap-1.5 text-sm text-ink-muted">
-                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                                <path d="M10 17.5s5.5-4.7 5.5-9a5.5 5.5 0 1 0-11 0c0 4.3 5.5 9 5.5 9Z" />
-                                <circle cx="10" cy="8.5" r="1.8" />
-                            </svg>
-                            {{ collect([$property->address_public ? $property->address_line : null, $property->address_public ? $property->postal_code : null, $property->address_area, $property->city, $property->country])->filter()->join(', ') }}
-                        </p>
-
-                        @if ($property->google_maps_url)
-                            <div class="mt-4">
-                                <x-button :href="$property->google_maps_url" target="_blank" rel="noopener" class="w-full">
-                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                                        <path d="M8 3.5H3.5V16.5H16.5V12M10.5 3.5h6v6M16 4 8.5 11.5" stroke-linecap="round" stroke-linejoin="round" />
-                                    </svg>
-                                    {{ __('View on Google Maps') }}
-                                </x-button>
-                            </div>
-                        @endif
-                    </x-card>
-                @endif
-
-                <x-card :title="__('About your host')">
-                    <div class="flex items-center gap-3">
-                        <span class="grid h-12 w-12 place-items-center rounded-2xl bg-brand-100 text-base font-semibold text-brand-700 ring-1 ring-inset ring-brand-200">
-                            {{ mb_strtoupper(mb_substr($host->name, 0, 1)) }}
-                        </span>
-                        <div class="min-w-0">
-                            <p class="truncate font-semibold text-ink">{{ $host->name }}</p>
-                            <p class="mt-1 text-sm text-ink-muted">{{ collect([$property->hostProfile->city, $property->hostProfile->country])->filter()->join(', ') ?: $property->city }}</p>
-                        </div>
-                    </div>
-
-                    <div class="mt-4">
-                        <x-badge variant="success">{{ __('Verified host') }}</x-badge>
-                    </div>
-
-                    <p class="mt-4 text-sm leading-6 text-ink-muted">{{ $property->hostProfile->bio ?: __('This host has not added an introduction yet.') }}</p>
-
-                    @if (! empty($property->hostProfile->languages))
-                        <div class="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-                            @foreach ($property->hostProfile->languages as $language)
-                                <x-badge>{{ $language }}</x-badge>
-                            @endforeach
-                        </div>
-                    @endif
-                </x-card>
-
                 @if ($property->accepts_reservations && ! ($preview ?? false))
-                    <x-card :title="__('Reserve this home')">
-                        @guest
-                            <p class="text-sm leading-6 text-ink-muted">{{ __('Log in or create a student account to request these dates. The host confirms availability before anything is reserved.') }}</p>
-                            <div class="mt-4 flex flex-col gap-2">
-                                <x-button :href="route('login')" class="w-full">{{ __('Log in') }}</x-button>
-                                <x-button :href="route('register')" variant="secondary" class="w-full">{{ __('Create account') }}</x-button>
-                            </div>
-                        @else
-                            @if (auth()->user()->isStudent())
-                                @if ($reservation ?? null)
-                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel-strong/40 px-4 py-3">
-                                        <span class="text-sm text-ink-muted">{{ __('Your reservation') }}</span>
-                                        <x-badge :variant="$reservation->status->badgeVariant()">{{ $reservation->status->label() }}</x-badge>
-                                    </div>
-                                    <p class="mt-3 text-sm leading-6 text-ink-muted">{{ __(':from to :to · :guests guest(s)', ['from' => $reservation->check_in->format('j M Y'), 'to' => $reservation->check_out->format('j M Y'), 'guests' => $reservation->guests]) }}</p>
-                                    <div class="mt-4">
-                                        <x-button :href="route('student.accommodation-reservations.show', $reservation)" variant="secondary" class="w-full">{{ __('View reservation') }}</x-button>
-                                    </div>
-                                @else
-                                    <p class="text-sm leading-6 text-ink-muted">{{ __('Request these dates and the host will confirm that the room is reserved for you. Minimum stay: :count month(s).', ['count' => $property->minimum_stay_months]) }}</p>
-                                    <form method="POST" action="{{ route('student.accommodation-reservations.store', $property) }}" class="mt-4 space-y-4">
-                                        @csrf
-                                        <div class="grid gap-4 sm:grid-cols-2">
-                                            <x-input name="check_in" type="date" :label="__('Check-in')" :value="$property->available_from->format('Y-m-d')" required />
-                                            <x-input name="check_out" type="date" :label="__('Check-out')" :value="$property->available_from->copy()->addMonths(max(1, $property->minimum_stay_months))->format('Y-m-d')" required />
-                                        </div>
-                                        <x-input name="guests" type="number" :label="__('Guests')" value="1" min="1" :max="min(10, max(1, $property->max_guests))" required />
-                                        <x-textarea name="message" :label="__('Message to host (optional)')" :rows="3" maxlength="2000" />
-                                        <x-button type="submit" class="w-full">{{ __('Request reservation') }}</x-button>
-                                    </form>
-                                @endif
-                            @else
-                                <x-alert type="info">{{ __('Only student accounts can request reservations.') }}</x-alert>
-                            @endif
-                        @endguest
-                    </x-card>
+                    @include('housing.partials.reserve-card')
                 @endif
 
-                <x-card :title="__('Enquire about this room')">
-                    @guest
-                        <p class="text-sm leading-6 text-ink-muted">{{ __('Log in or create a student account to ask the host about availability, move-in dates, or the home.') }}</p>
-
-                        <div class="mt-4 flex flex-col gap-2">
-                            <x-button :href="route('login')" class="w-full">{{ __('Log in') }}</x-button>
-                            <x-button :href="route('register')" variant="secondary" class="w-full">{{ __('Create account') }}</x-button>
-                        </div>
-                    @else
-                        @if (auth()->user()->isStudent())
-                            @if ($inquiry)
-                                <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel-strong/40 px-4 py-3">
-                                    <span class="text-sm text-ink-muted">{{ __('Your inquiry') }}</span>
-                                    <x-badge :variant="$inquiry->status->badgeVariant()">{{ $inquiry->status->label() }}</x-badge>
-                                </div>
-
-                                <p class="mt-3 text-sm leading-6 text-ink-muted">{{ __('You sent this host an inquiry on :date.', ['date' => $inquiry->created_at->format('j M Y')]) }}</p>
-
-                                <div class="mt-4">
-                                    <x-button :href="route('student.housing-inquiries.show', $inquiry)" variant="secondary" class="w-full">{{ __('View inquiry') }}</x-button>
-                                </div>
-                            @else
-                                <p class="text-sm leading-6 text-ink-muted">{{ __('Tell the host a little about your plans. They can see your student profile details when they review your inquiry.') }}</p>
-
-                                <form method="POST" action="{{ route('student.housing-inquiries.store', $property) }}" class="mt-4 space-y-4">
-                                    @csrf
-
-                                    <x-textarea name="message" :label="__('Message')" :rows="4" :hint="__('Share your move-in plans, questions, or anything the host should know.')" required />
-
-                                    <div class="grid gap-4 sm:grid-cols-3">
-                                        <x-input name="move_in_date" type="date" :label="__('Move-in date')" :value="$property->available_from->format('Y-m-d')" required />
-                                        <x-input name="stay_months" type="number" :label="__('Months')" :value="$property->minimum_stay_months" min="1" max="36" required />
-                                        <x-input name="guests" type="number" :label="__('Guests')" :value="1" min="1" :max="min(10, max(1, $property->max_guests))" required />
-                                    </div>
-
-                                    <x-button type="submit" class="w-full">{{ __('Send inquiry') }}</x-button>
-                                </form>
-                            @endif
-                        @else
-                            <x-alert type="info">
-                                {{ __('Only student accounts can send housing inquiries.') }}
-                            </x-alert>
-                        @endif
-                    @endguest
-                </x-card>
             </aside>
         </div>
     </div>

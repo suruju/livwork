@@ -12,6 +12,8 @@ enum AdminSegment: string
     case Housing = 'housing';
     case Pages = 'pages';
     case GoogleLogin = 'google_login';
+    case PaymentModePayPal = 'payment_mode_paypal';
+    case PaymentModeFonepay = 'payment_mode_fonepay';
     case Settings = 'settings';
     case RoleManagement = 'role_management';
 
@@ -26,6 +28,8 @@ enum AdminSegment: string
             self::Housing => __('Housing listings'),
             self::Pages => __('Pages'),
             self::GoogleLogin => __('Google Login'),
+            self::PaymentModePayPal => __('Payment mode — PayPal'),
+            self::PaymentModeFonepay => __('Payment mode — Fonepay'),
             self::Settings => __('Settings'),
             self::RoleManagement => __('Role Management'),
         };
@@ -45,6 +49,8 @@ enum AdminSegment: string
             self::Housing => route('admin.properties.index'),
             self::Pages => route('admin.pages.index'),
             self::GoogleLogin => route('admin.services.google-login.edit'),
+            self::PaymentModePayPal => route('admin.payment-mode.paypal.edit'),
+            self::PaymentModeFonepay => route('admin.payment-mode.fonepay.edit'),
             self::Settings => route('admin.settings.edit'),
             self::RoleManagement => route('admin.role-management.roles.index'),
         };

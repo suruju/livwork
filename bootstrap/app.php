@@ -34,6 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.segment' => EnsureAdminSegmentAccess::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: [
+            'payments/webhooks/*',
+        ]);
+
         $middleware->web(
             prepend: [
                 // Shed load early with a friendly busy page once too many

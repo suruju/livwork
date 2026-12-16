@@ -34,6 +34,8 @@
                             <div><dt class="text-ink-muted">{{ __('Maximum stay') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ trans_choice(':count month|:count months', $property->maximum_stay_months) }}</dd></div>
                         @endif
                         <div><dt class="text-ink-muted">{{ __('Max guests / bedrooms / bathrooms') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ $property->max_guests }} / {{ $property->bedrooms ?? '—' }} / {{ $property->bathrooms ?? '—' }}</dd></div>
+                        <div><dt class="text-ink-muted">{{ __('Available rooms') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ $property->available_rooms ?? '—' }}</dd></div>
+                        <div><dt class="text-ink-muted">{{ __('Advance booking') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ $property->advance_booking_allowed ? __('Allowed up to :months months', ['months' => $property->max_advance_booking_months ?? '—']) : __('Not allowed') }}</dd></div>
                         @if ($property->area_dimension)
                             <div><dt class="text-ink-muted">{{ __('Area / dimensions') }}</dt><dd class="mt-0.5 font-medium text-ink">{{ $property->area_dimension }}</dd></div>
                         @endif
@@ -84,6 +86,39 @@
                     <div class="mt-4">
                         <x-button :href="route('admin.users.show', $property->hostProfile->user)" variant="secondary" class="w-full">{{ __('View host account') }}</x-button>
                     </div>
+                </x-card>
+
+                <x-card :title="__('Reservation and protection')" :description="__('Platform-determined reservation eligibility and the owner commitment on record.')">
+                    <dl class="space-y-3 text-sm">
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-ink-muted">{{ __('Protected reservation eligible') }}</dt>
+                            <dd>{{ $property->isProtectionEligible() ? __('Yes') : __('No') }}</dd>
+                        </div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-ink-muted">{{ __('Accepts reservations') }}</dt>
+                            <dd>{{ $property->accepts_reservations ? __('Yes') : __('No') }}</dd>
+                        </div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-ink-muted">{{ __('Owner commitment') }}</dt>
+                            <dd>{{ $property->protection_agreement_accepted_at ? $property->protection_agreement_accepted_at->format('j M Y') : __('Not recorded') }}</dd>
+                        </div>
+                        <div class="flex items-start justify-between gap-4">
+                            <dt class="text-ink-muted">{{ __('Cancellation policy') }}</dt>
+                            <dd>{{ $property->cancellation_policy?->label() ?? '—' }}</dd>
+                        </div>
+                    </dl>
+                </x-card>
+
+                <x-card :title="__('Listing completeness')" :description="__('Required information still missing before this listing is complete.')">
+                    @if (($completenessMissing ?? []) === [])
+                        <x-alert type="success">{{ __('This listing is complete.') }}</x-alert>
+                    @else
+                        <ul class="list-disc space-y-1 pl-5 text-sm text-ink">
+                            @foreach ($completenessMissing as $missingItem)
+                                <li>{{ $missingItem }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </x-card>
 
                 <x-card :title="__('Review actions')" :description="__('Approving publishes the listing. Rejection and change requests require a reason the host will see.')">

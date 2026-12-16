@@ -306,7 +306,15 @@ class StudentAppointmentTest extends TestCase
             'livwork.appointment.gateways.fonepay.merchant_id' => 'FBOKDEMO',
             'livwork.appointment.gateways.fonepay.secret_key' => 'fonepay-demo-secret',
             'livwork.appointment.gateways.fonepay.gateway_url' => 'https://fonepay.example/gateway',
-            'livwork.appointment.gateways.fonepay.inquiry_url' => null,
+            'livwork.appointment.gateways.fonepay.inquiry_url' => 'https://fonepay.example/inquiry',
+        ]);
+
+        Http::fake([
+            'fonepay.example/inquiry' => Http::response([
+                'status' => 'success',
+                'amount' => '100.00',
+                'currency' => 'USD',
+            ]),
         ]);
 
         [$student] = $this->appointmentForStudent();

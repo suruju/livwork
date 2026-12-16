@@ -38,6 +38,13 @@ class UpdateAccommodationReserveRequest extends FormRequest
                 'lte:accommodation_amount',
                 'decimal:0,2',
             ],
+            'accommodation_host_release_amount' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:10000',
+                'decimal:0,2',
+            ],
         ];
     }
 }

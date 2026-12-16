@@ -57,6 +57,12 @@ Route::middleware(['auth', 'role:student'])
         Route::get('/accommodation-reservations/{reservation}', [AccommodationReservationController::class, 'show'])->name('accommodation-reservations.show');
         Route::post('/accommodation-reservations/{property}', [AccommodationReservationController::class, 'store'])->name('accommodation-reservations.store');
         Route::patch('/accommodation-reservations/{reservation}/cancel', [AccommodationReservationController::class, 'cancel'])->name('accommodation-reservations.cancel');
+        Route::get('/accommodation-reservations/{reservation}/payment/return/{gateway}', [AccommodationReservationController::class, 'paymentReturn'])->name('accommodation-reservations.payments.return');
+        Route::get('/accommodation-reservations/{reservation}/payment/cancel/{gateway}', [AccommodationReservationController::class, 'paymentCancel'])->name('accommodation-reservations.payments.cancel');
+        Route::post('/accommodation-reservations/{reservation}/arrive', [AccommodationReservationController::class, 'arrive'])->name('accommodation-reservations.arrive');
+        Route::post('/accommodation-reservations/{reservation}/mismatch', [AccommodationReservationController::class, 'reportMismatch'])->name('accommodation-reservations.mismatch');
+        Route::post('/accommodation-reservations/{reservation}/cancellation-confirm', [AccommodationReservationController::class, 'confirmCancellation'])->name('accommodation-reservations.cancellation-confirm');
+        Route::post('/accommodation-reservations/{reservation}/cancellation-reject', [AccommodationReservationController::class, 'rejectCancellation'])->name('accommodation-reservations.cancellation-reject');
 
         Route::post('/experiences', [ExperienceController::class, 'store'])->name('experiences.store');
         Route::put('/experiences/{experience}', [ExperienceController::class, 'update'])->name('experiences.update');

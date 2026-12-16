@@ -35,11 +35,38 @@ final class AccommodationReservePricing
         return (string) config('livwork.accommodation_reserve.currency', 'USD');
     }
 
-    public function update(int $amountMinor, int $refundableMinor): void
+    /**
+     * Amount released to the property owner after the student arrives and
+     * confirms the home matches the listing. Capped at the protection
+     * amount actually paid when snapshotted onto a payment.
+     */
+    public function hostReleaseMinor(): int
+    {
+        return max(0, (int) PlatformSetting::valueFor(
+            'accommodation_reserve.host_release_minor',
+            (string) config('livwork.accommodation_reserve.host_release_minor', 15000),
+        ));
+    }
+
+    public function hostConfirmWindowHours(): int
+    {
+        return max(1, (int) config('livwork.accommodation_reserve.host_confirm_window_hours', 72));
+    }
+
+    public function enabled(): bool
+    {
+        return (bool) config('livwork.accommodation_reserve.enabled', true);
+    }
+
+    public function update(int $amountMinor, int $refundableMinor, ?int $hostReleaseMinor = null): void
     {
         $amountMinor = max(1, $amountMinor);
         PlatformSetting::putValue('accommodation_reserve.amount_minor', (string) $amountMinor);
         PlatformSetting::putValue('accommodation_reserve.refundable_minor', (string) max(0, min($refundableMinor, $amountMinor)));
+
+        if ($hostReleaseMinor !== null) {
+            PlatformSetting::putValue('accommodation_reserve.host_release_minor', (string) max(0, $hostReleaseMinor));
+        }
     }
 
     public function formatAmount(int $minor, ?string $currency = null): string

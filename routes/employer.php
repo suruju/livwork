@@ -31,6 +31,8 @@ Route::middleware(['auth', 'role:employer'])
         Route::patch('/vacancies/{vacancy}/candidates/{studentProfile}/scheduled-status', [CandidateController::class, 'updateScheduledStatus'])->name('vacancies.candidates.scheduled-status');
         Route::patch('/vacancies/{vacancy}/candidates/{studentProfile}/reschedule', [CandidateController::class, 'reschedule'])->name('vacancies.candidates.reschedule');
         Route::post('/vacancies/{vacancy}/candidates/unlock', [CandidateController::class, 'unlock'])->name('vacancies.candidates.unlock');
+        Route::get('/vacancies/{vacancy}/candidates/unlock/return/{gateway}', [CandidateController::class, 'unlockReturn'])->name('vacancies.candidates.unlock.return');
+        Route::get('/vacancies/{vacancy}/candidates/unlock/cancel/{gateway}', [CandidateController::class, 'unlockCancel'])->name('vacancies.candidates.unlock.cancel');
         Route::post('/vacancies/{vacancy}/candidates/refresh', [CandidateController::class, 'refresh'])->name('vacancies.candidates.refresh');
         Route::post('/vacancies/{vacancy}/candidates/meeting', [CandidateController::class, 'requestMeeting'])->name('vacancies.candidates.meeting');
 

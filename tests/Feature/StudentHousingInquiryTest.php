@@ -267,7 +267,7 @@ class StudentHousingInquiryTest extends TestCase
         $this->assertSame(HousingInquiryStatus::Pending, $inquiry->fresh()->status);
     }
 
-    public function test_property_page_shows_the_inquiry_form_to_a_student(): void
+    public function test_property_page_no_longer_shows_the_inquiry_card(): void
     {
         $student = User::factory()->student()->create();
         $property = $this->property();
@@ -275,12 +275,11 @@ class StudentHousingInquiryTest extends TestCase
         $this->actingAs($student)
             ->get(route('housing.show', $property))
             ->assertOk()
-            ->assertSee('Enquire about this room')
-            ->assertSee('Message')
-            ->assertSee('Send inquiry');
+            ->assertDontSee('Enquire about this room')
+            ->assertDontSee('Send inquiry');
     }
 
-    public function test_property_page_shows_an_existing_inquiry_status(): void
+    public function test_property_page_no_longer_shows_an_existing_inquiry_status(): void
     {
         $student = User::factory()->student()->create();
         $property = $this->property();
@@ -289,19 +288,48 @@ class StudentHousingInquiryTest extends TestCase
         $this->actingAs($student)
             ->get(route('housing.show', $property))
             ->assertOk()
-            ->assertSee('Your inquiry')
-            ->assertSee('In review')
-            ->assertSee('View inquiry');
+            ->assertDontSee('Your inquiry')
+            ->assertDontSee('View inquiry');
     }
 
-    public function test_property_page_prompts_guests_to_log_in_before_enquiring(): void
+    public function test_property_page_shows_no_login_prompt_cards_to_guests(): void
     {
         $property = $this->property();
 
         $this->get(route('housing.show', $property))
             ->assertOk()
-            ->assertSee('Log in or create a student account')
-            ->assertSee('Create account');
+            ->assertDontSee('Enquire about this room')
+            ->assertDontSee('Reserve this home')
+            ->assertDontSee('About your host');
+    }
+
+    public function test_inquiry_page_shows_reserve_card_above_home_summary(): void
+    {
+        $student = User::factory()->student()->create();
+        $property = $this->property([
+            'accepts_reservations' => true,
+            'protection_agreement_accepted_at' => now(),
+        ]);
+        $this->inquiryFor($student, $property);
+
+        $this->actingAs($student)
+            ->get(route('student.housing-inquiries.show', HousingInquiry::query()->firstOrFail()))
+            ->assertOk()
+            ->assertSeeInOrder(['Reserve this home', 'Home summary'])
+            ->assertSee('This is a protected reservation.')
+            ->assertSee('Pay protection deposit and request reservation');
+    }
+
+    public function test_inquiry_page_hides_reserve_card_when_home_does_not_accept_reservations(): void
+    {
+        $student = User::factory()->student()->create();
+        $property = $this->property();
+        $inquiry = $this->inquiryFor($student, $property);
+
+        $this->actingAs($student)
+            ->get(route('student.housing-inquiries.show', $inquiry))
+            ->assertOk()
+            ->assertDontSee('Reserve this home');
     }
 
     public function test_student_dashboard_shows_housing_inquiry_summary(): void

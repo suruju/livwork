@@ -16,7 +16,13 @@
             </div>
         @endif
 
-        <div class="absolute left-3 top-3 flex flex-wrap gap-2">
+        <div class="absolute left-3 top-3 flex flex-wrap items-center gap-2">
+            @if ($property->isReserved())
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-bold tracking-widest text-white uppercase shadow-lg ring-2 ring-white/70">
+                    <span class="h-2 w-2 rounded-full bg-white" aria-hidden="true"></span>
+                    {{ __('Reserved') }}
+                </span>
+            @endif
             <x-badge variant="brand">{{ $property->room_type->label() }}</x-badge>
             @if ($property->bills_included)
                 <x-badge variant="success">{{ __('Bills included') }}</x-badge>

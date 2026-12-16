@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\StudyLevel;
 use Database\Factories\StudentProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -92,6 +94,17 @@ class StudentProfile extends Model
     public function jobMatches(): HasMany
     {
         return $this->hasMany(JobMatch::class);
+    }
+
+    #[Scope]
+    protected function hasQualificationDetails(Builder $query): Builder
+    {
+        return $query
+            ->whereNotNull('arrival_date')
+            ->whereNotNull('preferred_city')
+            ->whereRaw("TRIM(preferred_city) <> ''")
+            ->whereNotNull('country')
+            ->whereRaw("TRIM(country) <> ''");
     }
 
     public function appointmentPayments(): HasMany

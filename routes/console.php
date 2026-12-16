@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('appointments:send-reminders')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('accommodation-reservations:expire-pending')
+    ->hourly()
+    ->withoutOverlapping();

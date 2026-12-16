@@ -29,6 +29,7 @@ Route::middleware(['auth', 'host'])
         Route::get('/reservations/{reservation}', [AccommodationReservationController::class, 'show'])->name('reservations.show');
         Route::patch('/reservations/{reservation}/confirm', [AccommodationReservationController::class, 'confirm'])->name('reservations.confirm');
         Route::patch('/reservations/{reservation}/decline', [AccommodationReservationController::class, 'decline'])->name('reservations.decline');
+        Route::post('/reservations/{reservation}/cancellation-request', [AccommodationReservationController::class, 'requestCancellation'])->name('reservations.cancellation-request.store');
 
         Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
         Route::get('/properties/create', [PropertyController::class, 'create'])->name('properties.create');

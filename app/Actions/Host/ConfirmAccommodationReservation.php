@@ -2,6 +2,7 @@
 
 namespace App\Actions\Host;
 
+use App\Enums\AccommodationReservationPaymentStatus;
 use App\Enums\AccommodationReservationStatus;
 use App\Models\AccommodationReservation;
 use App\Models\Property;
@@ -45,6 +46,10 @@ class ConfirmAccommodationReservation
                 'confirmed_at' => now(),
                 'host_response' => $hostResponse ?: $reservation->host_response,
             ]);
+
+            $reservation->payment()
+                ->where('status', AccommodationReservationPaymentStatus::Held)
+                ->update(['status' => AccommodationReservationPaymentStatus::Confirmed]);
 
             return $reservation->refresh();
         });

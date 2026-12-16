@@ -9,6 +9,7 @@ use App\Actions\Host\SubmitPropertyForReview;
 use App\Actions\Host\UpdateProperty;
 use App\Actions\Host\UploadPropertyImages;
 use App\Enums\AccommodationCategory;
+use App\Enums\AccommodationReservationStatus;
 use App\Enums\CancellationPolicy;
 use App\Enums\FurnishingStatus;
 use App\Enums\PropertyStatus;
@@ -21,6 +22,7 @@ use App\Models\Property;
 use App\Services\Housing\ListingCompleteness;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PropertyController extends Controller
@@ -38,7 +40,12 @@ class PropertyController extends Controller
         return view('host.properties.index', [
             'hostProfile' => $hostProfile,
             'properties' => $hostProfile->properties()
-                ->withCount('images')
+                ->withCount([
+                    'images',
+                    'accommodationReservations as confirmed_reservations_count' => fn ($query) => $query
+                        ->where('status', AccommodationReservationStatus::Confirmed->value)
+                        ->whereDate('check_out', '>=', now()->toDateString()),
+                ])
                 ->latest()
                 ->latest('id')
                 ->paginate(10),
@@ -62,14 +69,18 @@ class PropertyController extends Controller
         CreateProperty $createProperty,
         UploadPropertyImages $uploadImages,
     ): RedirectResponse {
-        $property = $createProperty->handle(
-            $request->user()->hostProfileOrCreate(),
-            $request->safe()->except(['photos', 'protection_agreement']),
-        );
+        $property = DB::transaction(function () use ($request, $createProperty, $uploadImages): Property {
+            $created = $createProperty->handle(
+                $request->user()->hostProfileOrCreate(),
+                $request->safe()->except(['photos', 'protection_agreement']),
+            );
 
-        if ($request->hasFile('photos')) {
-            $uploadImages->handle($property, $request->file('photos'));
-        }
+            if ($request->hasFile('photos')) {
+                $uploadImages->handle($created, $request->file('photos'));
+            }
+
+            return $created;
+        });
 
         return to_route('host.properties.edit', $property)
             ->with('status', __('Property saved as a draft.'));
@@ -93,7 +104,7 @@ class PropertyController extends Controller
     {
         $this->ensureOwnership($request, $property);
 
-        $updateProperty->handle($property, $request->safe()->except(['photos', 'protection_agreement']));
+        $updateProperty->handle($property, $request->safe()->except(['photos', 'protection_agreement']), $request->user());
 
         return back()->with('status', __('Property updated.'));
     }

@@ -16,6 +16,7 @@ use App\Models\VacancyUnlock;
 use App\Services\CandidateAccess\CandidateUnlockPricing;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class EmployerCandidateTest extends TestCase
@@ -42,6 +43,28 @@ class EmployerCandidateTest extends TestCase
             ->assertOk()
             ->assertSee('2 candidates')
             ->assertDontSee('3 candidates');
+    }
+
+    #[DataProvider('missingQualificationDetails')]
+    public function test_employer_does_not_see_candidate_with_missing_qualification_details(string $missingField, string $candidateName): void
+    {
+        [$employer, , $vacancy] = $this->employerWithVacancy();
+
+        $match = $this->createMatch($vacancy, $candidateName, 90);
+        $match->studentProfile->update([$missingField => null]);
+
+        $this->assertSame(0, $vacancy->qualifiedJobMatches()->count());
+
+        $this->actingAs($employer)
+            ->get(route('employer.vacancies.index'))
+            ->assertOk()
+            ->assertSee('0 candidates');
+
+        $this->actingAs($employer)
+            ->get(route('employer.vacancies.candidates.index', $vacancy))
+            ->assertOk()
+            ->assertSee('No qualified candidates yet')
+            ->assertDontSee($candidateName);
     }
 
     public function test_vacancy_index_shows_orange_shortlisted_button_before_candidates_without_duplicate_buttons(): void
@@ -867,6 +890,18 @@ class EmployerCandidateTest extends TestCase
             ->assertNotFound();
 
         $this->assertDatabaseCount('meeting_requests', 0);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function missingQualificationDetails(): array
+    {
+        return [
+            'arrival date' => ['arrival_date', 'No Arrival Date Candidate'],
+            'preferred city' => ['preferred_city', 'No Preferred City Candidate'],
+            'country' => ['country', 'No Country Candidate'],
+        ];
     }
 
     /**

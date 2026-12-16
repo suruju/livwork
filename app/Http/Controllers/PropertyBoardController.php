@@ -7,6 +7,9 @@ use App\Enums\RoomType;
 use App\Models\AccommodationReservation;
 use App\Models\HousingInquiry;
 use App\Models\Property;
+use App\Services\Payments\AccommodationReservePricing;
+use App\Services\Payments\FonepayGateway;
+use App\Services\Payments\PayPalGateway;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -25,6 +28,9 @@ class PropertyBoardController extends Controller
 
         $properties = Property::query()
             ->with(['hostProfile.user', 'images'])
+            ->withCount(['accommodationReservations as confirmed_reservations_count' => fn ($query) => $query
+                ->where('status', 'confirmed')
+                ->whereDate('check_out', '>=', now()->toDateString())])
             ->listed()
             ->search($filters['q'] ?? null)
             ->when($filters['city'] ?? null, fn ($query, string $city) => $query->where('city', 'like', '%'.$city.'%'))
@@ -44,11 +50,14 @@ class PropertyBoardController extends Controller
         ]);
     }
 
-    public function show(Request $request, Property $property): View
+    public function show(Request $request, Property $property, AccommodationReservePricing $pricing, PayPalGateway $payPal, FonepayGateway $fonepay): View
     {
         abort_unless($property->isListed(), 404);
 
         $property->load(['hostProfile.user', 'images']);
+        $property->loadCount(['accommodationReservations as confirmed_reservations_count' => fn ($query) => $query
+            ->where('status', 'confirmed')
+            ->whereDate('check_out', '>=', now()->toDateString())]);
 
         $inquiry = null;
         $reservation = null;
@@ -60,6 +69,7 @@ class PropertyBoardController extends Controller
                 ->first();
 
             $reservation = AccommodationReservation::query()
+                ->with('payment')
                 ->where('property_id', $property->id)
                 ->where('user_id', $request->user()->id)
                 ->whereIn('status', ['pending', 'confirmed'])
@@ -71,6 +81,12 @@ class PropertyBoardController extends Controller
             'property' => $property,
             'inquiry' => $inquiry,
             'reservation' => $reservation,
+            'protectionEnabled' => $pricing->enabled(),
+            'protectionAmountLabel' => $pricing->amountLabel(),
+            'protectionHostReleaseLabel' => $pricing->formatAmount(min($pricing->hostReleaseMinor(), $pricing->amountMinor())),
+            'protectionRemainderLabel' => $pricing->formatAmount(max(0, $pricing->amountMinor() - min($pricing->hostReleaseMinor(), $pricing->amountMinor()))),
+            'paypalConfigured' => $payPal->isConfigured(),
+            'fonepayConfigured' => $fonepay->isConfigured(),
         ]);
     }
 }

@@ -7,6 +7,7 @@ use App\Actions\Employer\SelectVacancyPreviewCandidate;
 use App\Actions\Employer\ToggleCandidateShortlist;
 use App\Actions\Employer\UnlockVacancyCandidates;
 use App\Enums\AppointmentPaymentStatus;
+use App\Enums\VacancyUnlockStatus;
 use App\Http\Controllers\Controller;
 use App\Jobs\RefreshVacancyJobMatches;
 use App\Models\AppointmentPayment;
@@ -17,12 +18,16 @@ use App\Notifications\AppointmentRescheduledNotification;
 use App\Notifications\InterviewStatusUpdatedNotification;
 use App\Notifications\MeetingRequestSubmittedNotification;
 use App\Services\CandidateAccess\CandidateUnlockPricing;
+use App\Services\Payments\FonepayGateway;
+use App\Services\Payments\PaymentSettings;
+use App\Services\Payments\PayPalGateway;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CandidateController extends Controller
@@ -336,13 +341,113 @@ class CandidateController extends Controller
         Request $request,
         Vacancy $vacancy,
         UnlockVacancyCandidates $unlockVacancyCandidates,
+        PayPalGateway $payPal,
+        FonepayGateway $fonepay,
+        PaymentSettings $paymentSettings,
     ): RedirectResponse {
         $this->ensureOwnership($request, $vacancy);
+
+        $existing = $vacancy->candidateUnlock()->first();
+
+        if ($existing?->isPaid()) {
+            return to_route('employer.vacancies.candidates.index', $vacancy)
+                ->with('status', __('Candidate list is already unlocked.'));
+        }
+
+        try {
+            if ($payPal->isConfigured()) {
+                $unlock = $unlockVacancyCandidates->startPending($vacancy, 'paypal', $paymentSettings->mode());
+
+                $returnUrl = route('employer.vacancies.candidates.unlock.return', [$vacancy, 'paypal']);
+                $cancelUrl = route('employer.vacancies.candidates.unlock.cancel', [$vacancy, 'paypal']);
+                $order = $payPal->createOrderFor($unlock->amount, $unlock->currency, 'unlock-'.$unlock->id, $returnUrl, $cancelUrl);
+                $unlock->update(['gateway_reference' => $order['id']]);
+
+                return redirect()->away($order['approval_url']);
+            }
+
+            if ($fonepay->isConfigured()) {
+                $unlock = $unlockVacancyCandidates->startPending($vacancy, 'fonepay', $paymentSettings->mode());
+
+                $prn = 'VU'.$unlock->id.now()->format('YmdHis');
+                $unlock->update(['prn' => $prn]);
+
+                $returnUrl = route('employer.vacancies.candidates.unlock.return', [$vacancy, 'fonepay']);
+
+                return redirect()->away($fonepay->checkoutUrlFor($unlock->amount, $unlock->currency, $prn, $returnUrl));
+            }
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            return back()->withErrors(['candidates' => __('The payment gateway could not start checkout. Please try again. (:message)', ['message' => $exception->getMessage()])]);
+        }
+
+        if (! $paymentSettings->allowDemo()) {
+            return back()->withErrors(['candidates' => __('Payments are not available right now. Please try again later.')]);
+        }
 
         $unlockVacancyCandidates->handle($vacancy);
 
         return to_route('employer.vacancies.candidates.index', $vacancy)
             ->with('status', __('Candidate list unlocked. This is a demo payment and no card was charged.'));
+    }
+
+    public function unlockReturn(
+        Request $request,
+        Vacancy $vacancy,
+        string $gateway,
+        UnlockVacancyCandidates $unlockVacancyCandidates,
+        PayPalGateway $payPal,
+        FonepayGateway $fonepay,
+    ): RedirectResponse {
+        $this->ensureOwnership($request, $vacancy);
+        abort_unless(in_array($gateway, ['paypal', 'fonepay'], true), 404);
+
+        $unlock = $vacancy->candidateUnlock()->firstOrFail();
+
+        if ($unlock->isPaid()) {
+            return to_route('employer.vacancies.candidates.index', $vacancy)
+                ->with('status', __('Candidate list unlocked.'));
+        }
+
+        abort_unless($unlock->status === VacancyUnlockStatus::Pending, 403);
+
+        if ($gateway === 'paypal') {
+            $orderId = $request->query('token');
+            $captureId = null;
+
+            if (filled($orderId)) {
+                try {
+                    $captureId = $payPal->captureFor((string) $orderId, $unlock->amount, $unlock->currency);
+                } catch (\Throwable) {
+                    $captureId = null;
+                }
+            }
+
+            if ($captureId === null) {
+                return to_route('employer.vacancies.candidates.index', $vacancy)
+                    ->withErrors(['candidates' => __('Payment could not be verified. Please try again.')]);
+            }
+
+            $unlockVacancyCandidates->completePaid($unlock, $captureId, $captureId);
+        } elseif ($unlock->prn !== null && $fonepay->verifyPrn($unlock->prn, $unlock->amount, $unlock->currency, $request->query())) {
+            $unlockVacancyCandidates->completePaid($unlock, $unlock->prn);
+        } else {
+            return to_route('employer.vacancies.candidates.index', $vacancy)
+                ->withErrors(['candidates' => __('Payment could not be verified. Please try again.')]);
+        }
+
+        return to_route('employer.vacancies.candidates.index', $vacancy)
+            ->with('status', __('Candidate list unlocked.'));
+    }
+
+    public function unlockCancel(Request $request, Vacancy $vacancy, string $gateway): RedirectResponse
+    {
+        $this->ensureOwnership($request, $vacancy);
+        abort_unless(in_array($gateway, ['paypal', 'fonepay'], true), 404);
+
+        return to_route('employer.vacancies.candidates.index', $vacancy)
+            ->with('status', __('Payment cancelled. You can try again when ready.'));
     }
 
     public function refresh(Request $request, Vacancy $vacancy): RedirectResponse

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\HousingInquiryStatus;
+use App\Models\AccommodationReservation;
 use App\Models\HostProfile;
 use App\Models\HousingInquiry;
 use App\Models\Property;
@@ -188,6 +189,30 @@ class HostHousingInquiryTest extends TestCase
             ->assertSee('Open inquiries')
             ->assertSee('Recent inquiries')
             ->assertSee($inquiry->studentProfile->user->name);
+    }
+
+    public function test_host_sees_reserved_badge_when_inquiry_seeker_has_confirmed_reservation(): void
+    {
+        $host = $this->host();
+        $inquiry = $this->inquiryFor($host, ['status' => HousingInquiryStatus::Accepted]);
+
+        AccommodationReservation::factory()->confirmed()->create([
+            'property_id' => $inquiry->property_id,
+            'student_profile_id' => $inquiry->student_profile_id,
+            'user_id' => $inquiry->studentProfile->user_id,
+        ]);
+
+        $this->actingAs($host)
+            ->get(route('host.dashboard'))
+            ->assertOk()
+            ->assertSee($inquiry->studentProfile->user->name)
+            ->assertSee('Reserved');
+
+        $this->actingAs($host)
+            ->get(route('host.inquiries.index'))
+            ->assertOk()
+            ->assertSee($inquiry->studentProfile->user->name)
+            ->assertSee('Reserved');
     }
 
     /**

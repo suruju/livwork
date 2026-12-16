@@ -47,11 +47,17 @@ return [
         'amount_minor' => (int) env('LivWork_APPOINTMENT_AMOUNT', 10000),
         'refundable_minor' => (int) env('LivWork_APPOINTMENT_REFUNDABLE', 6500),
         'currency' => env('LivWork_APPOINTMENT_CURRENCY', 'USD'),
+        // 'sandbox' or 'live': stamped on every gateway payment created while
+        // the gateway is configured. Set to 'live' only with live keys/URLs.
+        'payment_mode' => env('LivWork_PAYMENT_MODE', 'sandbox'),
+        // Demo self-approval must be disabled in production.
+        'allow_demo_payments' => filter_var(env('LivWork_ALLOW_DEMO_PAYMENTS', 'true'), FILTER_VALIDATE_BOOLEAN),
         'gateways' => [
             'paypal' => [
                 'client_id' => env('PAYPAL_CLIENT_ID'),
                 'client_secret' => env('PAYPAL_CLIENT_SECRET'),
                 'base_url' => env('PAYPAL_BASE_URL', 'https://api-m.sandbox.paypal.com'),
+                'webhook_id' => env('PAYPAL_WEBHOOK_ID'),
             ],
             'fonepay' => [
                 'merchant_id' => env('FONEPAY_MERCHANT_ID'),
@@ -66,6 +72,15 @@ return [
         'amount_minor' => (int) env('LivWork_ACCOMMODATION_RESERVE_AMOUNT', 10000),
         'refundable_minor' => (int) env('LivWork_ACCOMMODATION_RESERVE_REFUNDABLE', 6500),
         'currency' => env('LivWork_ACCOMMODATION_RESERVE_CURRENCY', 'USD'),
+        // Amount released to the property owner once the student has
+        // arrived and confirmed the home matches the listing (default
+        // USD 150). Capped at the protection amount actually paid.
+        'host_release_minor' => (int) env('LivWork_ACCOMMODATION_HOST_RELEASE', 15000),
+        // Hours the host has to confirm a paid request before it expires
+        // and the protection amount is refunded.
+        'host_confirm_window_hours' => (int) env('LivWork_HOST_CONFIRM_WINDOW_HOURS', 72),
+        // Master switch for the paid protected-reservation flow.
+        'enabled' => filter_var(env('LivWork_PROTECTED_RESERVATIONS', 'true'), FILTER_VALIDATE_BOOLEAN),
     ],
 
     'location_autocomplete' => [
