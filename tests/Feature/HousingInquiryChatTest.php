@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\HousingInquiryStatus;
 use App\Models\HostProfile;
 use App\Models\HousingInquiry;
 use App\Models\HousingInquiryMessage;
@@ -10,10 +9,7 @@ use App\Models\Property;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Notifications\HousingInquiryMessageReceivedNotification;
-use App\Notifications\HousingInquiryReceivedNotification;
-use App\Notifications\HousingInquiryStatusUpdatedNotification;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class HousingInquiryChatTest extends TestCase

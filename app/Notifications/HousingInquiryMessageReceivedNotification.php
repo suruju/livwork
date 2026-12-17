@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Enums\UserRole;
 use App\Models\HousingInquiry;
 use App\Models\HousingInquiryMessage;
 use App\Models\User;
