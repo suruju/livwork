@@ -6,9 +6,11 @@ use App\Actions\Student\CompleteAppointmentPayment;
 use App\Actions\Student\CreateAppointmentPayment;
 use App\Enums\AppointmentPaymentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Student\StoreAppointmentMessageRequest;
 use App\Models\AppointmentPayment;
 use App\Models\MeetingRequest;
 use App\Models\User;
+use App\Notifications\AppointmentMessageReceivedNotification;
 use App\Notifications\AppointmentRejectedNotification;
 use App\Notifications\AppointmentReminderNotification;
 use App\Notifications\AppointmentRescheduledNotification;
@@ -87,6 +89,21 @@ class AppointmentController extends Controller
                 ->unreadNotifications()
                 ->where('type', MeetingAppointmentRequestedNotification::class)
                 ->count(),
+        ]);
+    }
+
+    public function scheduled(Request $request): View
+    {
+        $payments = AppointmentPayment::query()
+            ->with(['vacancy.company', 'company'])
+            ->where('user_id', $request->user()->id)
+            ->scheduled()
+            ->latest('scheduled_for')
+            ->latest('id')
+            ->paginate(10);
+
+        return view('student.appointments.scheduled', [
+            'payments' => $payments,
         ]);
     }
 
@@ -323,6 +340,45 @@ class AppointmentController extends Controller
 
         return redirect()->route('student.appointments.schedule', $payment->notification_id)
             ->with('status', __('Payment cancelled. You can try again when ready.'));
+    }
+
+    public function chat(Request $request, AppointmentPayment $payment): View
+    {
+        $this->ensureChatAccess($request, $payment);
+
+        $payment->load(['vacancy', 'company', 'studentProfile.user', 'messages.sender']);
+
+        return view('student.appointments.chat', [
+            'payment' => $payment,
+            'messages' => $payment->messages,
+            'otherPartyName' => $payment->company?->name ?? __('Employer'),
+            'vacancyTitle' => $payment->vacancy?->title ?? __('the role'),
+        ]);
+    }
+
+    public function storeMessage(StoreAppointmentMessageRequest $request, AppointmentPayment $payment): RedirectResponse
+    {
+        $this->ensureChatAccess($request, $payment);
+
+        $message = $payment->messages()->create([
+            'sender_id' => $request->user()->id,
+            'body' => $request->validated('body'),
+        ]);
+
+        $payment->loadMissing('company.user');
+
+        if ($employer = $payment->company?->user) {
+            $employer->notify(new AppointmentMessageReceivedNotification($payment, $message));
+        }
+
+        return to_route('student.appointments.chat', $payment)
+            ->with('status', __('Message sent.'));
+    }
+
+    private function ensureChatAccess(Request $request, AppointmentPayment $payment): void
+    {
+        abort_unless($payment->user_id === $request->user()->id, 404);
+        abort_unless($payment->isScheduled(), 403);
     }
 
     private function completePayPal(Request $request, AppointmentPayment $payment): ?string

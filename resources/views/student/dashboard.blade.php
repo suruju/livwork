@@ -24,7 +24,7 @@
                 </div>
             </header>
 
-            <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 <x-stat-card :label="__('Profile completion')" :value="$score.'%'" :description="__('Keep your profile current for better matches.')">
                     <x-slot:icon>
                         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -37,6 +37,20 @@
                     <x-slot:icon>
                         <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                             <path d="M4 5.5h12v10H4v-10ZM7 5.5V4h6v1.5M4 9h12" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </x-slot:icon>
+                </x-stat-card>
+
+                <x-stat-card
+                    :href="route('student.appointments.scheduled')"
+                    tone="emerald"
+                    :label="__('Scheduled interviews')"
+                    :value="$scheduledAppointmentCount"
+                    :description="__('Open the list to view each role and chat with the employer.')"
+                >
+                    <x-slot:icon>
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M4 5h12v11H4V5ZM4 8h12M7 3.5v3M13 3.5v3" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </x-slot:icon>
                 </x-stat-card>

@@ -4,6 +4,8 @@ namespace App\Services\Notifications;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Notifications\AdminMessageReceivedNotification;
+use App\Notifications\AppointmentMessageReceivedNotification;
 use App\Notifications\AppointmentRejectedNotification;
 use App\Notifications\AppointmentReminderNotification;
 use App\Notifications\AppointmentRescheduledNotification;
@@ -27,6 +29,19 @@ class NotificationPresenter
     public function urlFor(DatabaseNotification $notification, User $user): string
     {
         $data = $notification->data;
+
+        if ($notification->type === AdminMessageReceivedNotification::class) {
+            $conversationId = $data['admin_conversation_id'] ?? null;
+
+            if ($user->isAdmin()) {
+                return $conversationId !== null && $user->canAccessAdminSegment('chat')
+                    ? route('admin.chats.show', $conversationId)
+                    : route('admin.dashboard');
+            }
+
+            return route('messages.index');
+        }
+
         $meetingRequestId = $data['meeting_request_id'] ?? null;
         $vacancyId = $data['vacancy_id'] ?? null;
 
@@ -47,6 +62,10 @@ class NotificationPresenter
      */
     private function studentUrl(DatabaseNotification $notification, array $data): string
     {
+        if ($notification->type === AppointmentMessageReceivedNotification::class && isset($data['appointment_payment_id'])) {
+            return route('student.appointments.chat', $data['appointment_payment_id']);
+        }
+
         if ($notification->type === HousingInquiryMessageReceivedNotification::class && isset($data['housing_inquiry_id'])) {
             return route('student.housing-inquiries.show', ['inquiry' => $data['housing_inquiry_id'], 'chat' => 1]);
         }
@@ -87,6 +106,10 @@ class NotificationPresenter
 
     private function employerUrl(DatabaseNotification $notification, mixed $vacancyId): string
     {
+        if ($notification->type === AppointmentMessageReceivedNotification::class && isset($notification->data['appointment_payment_id'])) {
+            return route('employer.appointments.chat', $notification->data['appointment_payment_id']);
+        }
+
         if ($vacancyId === null) {
             return route('employer.dashboard');
         }

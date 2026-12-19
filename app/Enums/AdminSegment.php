@@ -6,6 +6,7 @@ enum AdminSegment: string
 {
     case Overview = 'overview';
     case Users = 'users';
+    case Chat = 'chat';
     case Billing = 'billing';
     case Refunds = 'refunds';
     case MeetingRequests = 'meeting_requests';
@@ -22,6 +23,7 @@ enum AdminSegment: string
         return match ($this) {
             self::Overview => __('Overview'),
             self::Users => __('Users'),
+            self::Chat => __('Chat'),
             self::Billing => __('Billing'),
             self::Refunds => __('Refunds'),
             self::MeetingRequests => __('Meeting requests'),
@@ -43,6 +45,7 @@ enum AdminSegment: string
         return match ($this) {
             self::Overview => route('admin.dashboard'),
             self::Users => route('admin.users.index'),
+            self::Chat => route('admin.chats.index'),
             self::Billing => route('admin.billing.index', ['segment' => 'vacancy']),
             self::Refunds => route('admin.refunds.index', ['segment' => 'pending']),
             self::MeetingRequests => route('admin.meeting-requests.index'),

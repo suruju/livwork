@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AccommodationReservationPaymentController;
 use App\Http\Controllers\Admin\BillingController;
+use App\Http\Controllers\Admin\ChatController as AdminChatController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GoogleLoginController;
 use App\Http\Controllers\Admin\MeetingRequestController;
@@ -33,6 +34,20 @@ Route::middleware(['auth', 'role:admin'])
             Route::patch('/users/{user}/restore', [UserController::class, 'restore'])->name('users.restore');
             Route::patch('/users/{user}/host/verify', [UserController::class, 'verifyHost'])->name('users.host.verify');
             Route::patch('/users/{user}/host/unverify', [UserController::class, 'unverifyHost'])->name('users.host.unverify');
+        });
+
+        Route::middleware('admin.segment:chat,manage')->group(function () {
+            Route::get('/chats/create', [AdminChatController::class, 'create'])->name('chats.create');
+        });
+
+        Route::middleware('admin.segment:chat,view')->group(function () {
+            Route::get('/chats', [AdminChatController::class, 'index'])->name('chats.index');
+            Route::get('/chats/{conversation}', [AdminChatController::class, 'show'])->name('chats.show')->whereNumber('conversation');
+        });
+
+        Route::middleware('admin.segment:chat,manage')->group(function () {
+            Route::post('/chats/{conversation}/messages', [AdminChatController::class, 'storeMessage'])->name('chats.messages.store');
+            Route::post('/chats/users/{user}', [AdminChatController::class, 'start'])->name('chats.start');
         });
 
         Route::middleware('admin.segment:billing,view')->group(function () {

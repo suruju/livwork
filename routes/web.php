@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\Auth\RoleOnboardingController;
 use App\Http\Controllers\Auth\SocialLoginController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JobBoardController;
@@ -65,6 +66,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     Route::get('/account/settings', AccountSettingsController::class)->name('account.settings');
+
+    Route::get('/messages', [ChatController::class, 'show'])->name('messages.index');
+    Route::post('/messages', [ChatController::class, 'store'])->name('messages.store');
 
     Route::get('/onboarding/role', [RoleOnboardingController::class, 'show'])->name('onboarding.role');
     Route::put('/onboarding/role', [RoleOnboardingController::class, 'update'])->name('onboarding.role.update');

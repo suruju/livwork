@@ -36,6 +36,9 @@ Route::middleware(['auth', 'role:employer'])
         Route::post('/vacancies/{vacancy}/candidates/refresh', [CandidateController::class, 'refresh'])->name('vacancies.candidates.refresh');
         Route::post('/vacancies/{vacancy}/candidates/meeting', [CandidateController::class, 'requestMeeting'])->name('vacancies.candidates.meeting');
 
+        Route::get('/appointments/{payment}/chat', [CandidateController::class, 'chat'])->name('appointments.chat');
+        Route::post('/appointments/{payment}/messages', [CandidateController::class, 'storeMessage'])->name('appointments.messages.store');
+
         Route::get('/vacancies/{vacancy}/applicants', [ApplicationController::class, 'index'])->name('vacancies.applicants.index');
         Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
         Route::post('/applications/{application}/shortlist', [ApplicationController::class, 'toggleShortlist'])->name('applications.shortlist');

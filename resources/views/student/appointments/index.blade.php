@@ -112,6 +112,15 @@
                                         </x-button>
                                     @endif
 
+                                    @if ($appointment['booking']?->isScheduled())
+                                        <x-button :href="route('student.appointments.chat', $appointment['booking'])" variant="secondary">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8m-8 4h5m8-2a9 9 0 10-4.2 7.6L21 21l-1.1-3.8A8.96 8.96 0 0021 12z" />
+                                            </svg>
+                                            {{ __('Chat') }}
+                                        </x-button>
+                                    @endif
+
                                     @if ($isRejected)
                                         <x-button type="button" variant="secondary" disabled>
                                             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">

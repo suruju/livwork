@@ -40,6 +40,21 @@
                     </a>
                     @endif
 
+                    @if (auth()->user()?->canAccessAdminSegment('chat'))
+                    <a href="{{ route('admin.chats.index') }}" @class([
+                        'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                        'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('admin.chats.*'),
+                        'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('admin.chats.*'),
+                    ]) @if (request()->routeIs('admin.chats.*')) aria-current="page" @endif>
+                        <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg ring-1 ring-inset bg-violet-100 text-violet-700 ring-violet-200" aria-hidden="true">
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M4 5.5h12v7H8.5L5.5 15v-2.5H4v-7Z" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        </span>
+                        {{ __('Chats') }}
+                    </a>
+                    @endif
+
                     @if (auth()->user()?->canAccessAdminSegment('billing'))
                     <div>
                         <div @class([

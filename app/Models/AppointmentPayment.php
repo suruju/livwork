@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'meeting_request_id',
@@ -93,6 +94,36 @@ class AppointmentPayment extends Model
     public function refundedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'refunded_by');
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(AppointmentMessage::class)->oldest();
+    }
+
+    /**
+     * @return list<AppointmentPaymentStatus>
+     */
+    public static function scheduledStatuses(): array
+    {
+        return [
+            AppointmentPaymentStatus::Paid,
+            AppointmentPaymentStatus::RefundedPartial,
+            AppointmentPaymentStatus::Forfeited,
+        ];
+    }
+
+    /**
+     * Deposits that represent a scheduled candidate appointment.
+     */
+    public function scopeScheduled(Builder $query): Builder
+    {
+        return $query->whereIn('status', static::scheduledStatuses());
+    }
+
+    public function isScheduled(): bool
+    {
+        return in_array($this->status, static::scheduledStatuses(), true);
     }
 
     public function isPending(): bool

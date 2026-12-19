@@ -57,6 +57,16 @@
                             ]) @if (request()->routeIs('home') || request()->routeIs('student.*') || request()->routeIs('employer.*') || request()->routeIs('host.*') || request()->routeIs('admin.*')) aria-current="page" @endif>
                                 {{ __('Dashboard') }}
                             </a>
+
+                            @if (! auth()->user()->isAdmin())
+                                <a href="{{ route('messages.index') }}" @class([
+                                    'rounded-lg px-3 py-2 text-sm font-medium transition',
+                                    'bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100' => request()->routeIs('messages.*'),
+                                    'text-ink-muted hover:bg-panel-strong hover:text-ink' => ! request()->routeIs('messages.*'),
+                                ]) @if (request()->routeIs('messages.*')) aria-current="page" @endif>
+                                    {{ __('Chat') }}
+                                </a>
+                            @endif
                         @endauth
                     </nav>
 
@@ -121,6 +131,12 @@
                                             {{ __('Go to dashboard') }}
                                         </a>
 
+                                        @if (! auth()->user()->isAdmin())
+                                            <a href="{{ route('messages.index') }}" class="block rounded-lg px-3 py-2 text-sm text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
+                                                {{ __('Chat with admin') }}
+                                            </a>
+                                        @endif
+
                                         <a href="{{ route('account.settings') }}" class="block rounded-lg px-3 py-2 text-sm text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
                                             {{ __('Account settings') }}
                                         </a>
@@ -165,6 +181,12 @@
                                             @if (auth()->user()->canAccessAdminSegment('users'))
                                             <a href="{{ route('admin.users.index') }}" class="block rounded-lg px-3 py-2 text-sm text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
                                                 {{ __('Manage users') }}
+                                            </a>
+                                            @endif
+
+                                            @if (auth()->user()->canAccessAdminSegment('chat'))
+                                            <a href="{{ route('admin.chats.index') }}" class="block rounded-lg px-3 py-2 text-sm text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
+                                                {{ __('Chats') }}
                                             </a>
                                             @endif
                                         @endif
@@ -252,6 +274,12 @@
                                 {{ __('Dashboard') }}
                             </a>
 
+                            @if (! auth()->user()->isAdmin())
+                                <a href="{{ route('messages.index') }}" class="block rounded-lg px-3 py-2 text-sm font-medium text-ink-muted transition hover:bg-brand-50 hover:text-brand-800" @if (request()->routeIs('messages.*')) aria-current="page" @endif>
+                                    {{ __('Chat with admin') }}
+                                </a>
+                            @endif
+
                             <p class="px-3 pt-3 text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">{{ __('Workspace') }}</p>
 
                             @if (auth()->user()->isStudent())
@@ -294,6 +322,12 @@
                                 @if (auth()->user()->canAccessAdminSegment('users'))
                                 <a href="{{ route('admin.users.index') }}" class="block rounded-lg px-3 py-2 text-sm font-medium text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
                                     {{ __('Manage users') }}
+                                </a>
+                                @endif
+
+                                @if (auth()->user()->canAccessAdminSegment('chat'))
+                                <a href="{{ route('admin.chats.index') }}" class="block rounded-lg px-3 py-2 text-sm font-medium text-ink-muted transition hover:bg-brand-50 hover:text-brand-800">
+                                    {{ __('Chats') }}
                                 </a>
                                 @endif
                             @endif

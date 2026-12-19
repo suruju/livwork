@@ -9,11 +9,13 @@ use App\Actions\Employer\UnlockVacancyCandidates;
 use App\Enums\AppointmentPaymentStatus;
 use App\Enums\VacancyUnlockStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Employer\StoreAppointmentMessageRequest;
 use App\Jobs\RefreshVacancyJobMatches;
 use App\Models\AppointmentPayment;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Models\Vacancy;
+use App\Notifications\AppointmentMessageReceivedNotification;
 use App\Notifications\AppointmentRescheduledNotification;
 use App\Notifications\InterviewStatusUpdatedNotification;
 use App\Notifications\MeetingRequestSubmittedNotification;
@@ -459,6 +461,48 @@ class CandidateController extends Controller
         RefreshVacancyJobMatches::dispatchSync($vacancy->id);
 
         return back()->with('status', __('Qualified candidates refreshed.'));
+    }
+
+    public function chat(Request $request, AppointmentPayment $payment): View
+    {
+        $this->ensureChatAccess($request, $payment);
+
+        $payment->load(['vacancy', 'company', 'studentProfile.user', 'messages.sender']);
+
+        return view('employer.appointments.chat', [
+            'payment' => $payment,
+            'messages' => $payment->messages,
+            'otherPartyName' => $payment->studentProfile?->user?->name ?? __('Candidate'),
+            'vacancyTitle' => $payment->vacancy?->title ?? __('the role'),
+        ]);
+    }
+
+    public function storeMessage(StoreAppointmentMessageRequest $request, AppointmentPayment $payment): RedirectResponse
+    {
+        $this->ensureChatAccess($request, $payment);
+
+        $message = $payment->messages()->create([
+            'sender_id' => $request->user()->id,
+            'body' => $request->validated('body'),
+        ]);
+
+        $payment->loadMissing(['studentProfile.user']);
+
+        if ($student = $payment->studentProfile?->user) {
+            $student->notify(new AppointmentMessageReceivedNotification($payment, $message));
+        }
+
+        return to_route('employer.appointments.chat', $payment)
+            ->with('status', __('Message sent.'));
+    }
+
+    private function ensureChatAccess(Request $request, AppointmentPayment $payment): void
+    {
+        $payment->loadMissing('vacancy.company');
+
+        abort_unless($payment->vacancy?->isOwnedBy($request->user()) ?? false, 404);
+        abort_unless($payment->vacancy->isOpen(), 403);
+        abort_unless($payment->isScheduled(), 403);
     }
 
     private function ensureOwnership(Request $request, Vacancy $vacancy): void

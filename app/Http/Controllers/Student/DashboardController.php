@@ -7,6 +7,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\HousingInquiryStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\AppointmentPayment;
 use App\Models\HousingInquiry;
 use App\Models\JobMatch;
 use App\Notifications\MeetingAppointmentRequestedNotification;
@@ -81,6 +82,10 @@ class DashboardController extends Controller
             'pendingAppointmentCount' => $request->user()
                 ->unreadNotifications()
                 ->where('type', MeetingAppointmentRequestedNotification::class)
+                ->count(),
+            'scheduledAppointmentCount' => AppointmentPayment::query()
+                ->where('user_id', $request->user()->id)
+                ->scheduled()
                 ->count(),
         ]);
     }

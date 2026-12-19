@@ -39,6 +39,7 @@ Route::middleware(['auth', 'role:student'])
         Route::patch('/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])->name('applications.withdraw');
 
         Route::get('/appointments', [AppointmentController::class, 'index'])->name('appointments.index');
+        Route::get('/appointments/scheduled', [AppointmentController::class, 'scheduled'])->name('appointments.scheduled');
         Route::get('/appointments/{notification}/schedule', [AppointmentController::class, 'schedule'])->name('appointments.schedule');
         Route::post('/appointments/{notification}/pay', [AppointmentController::class, 'pay'])->name('appointments.pay');
         Route::patch('/appointments/{notification}/reject', [AppointmentController::class, 'decline'])->name('appointments.reject');
@@ -46,6 +47,8 @@ Route::middleware(['auth', 'role:student'])
         Route::post('/appointments/payments/{payment}/demo/approve', [AppointmentController::class, 'demoApprove'])->name('appointments.payments.demo.approve');
         Route::get('/appointments/payments/{payment}/return/{gateway}', [AppointmentController::class, 'paymentReturn'])->name('appointments.payments.return');
         Route::get('/appointments/payments/{payment}/cancel/{gateway}', [AppointmentController::class, 'paymentCancel'])->name('appointments.payments.cancel');
+        Route::get('/appointments/payments/{payment}/chat', [AppointmentController::class, 'chat'])->name('appointments.chat');
+        Route::post('/appointments/payments/{payment}/messages', [AppointmentController::class, 'storeMessage'])->name('appointments.messages.store');
 
         Route::get('/housing-inquiries', [HousingInquiryController::class, 'index'])->name('housing-inquiries.index');
         Route::get('/housing-inquiries/{inquiry}', [HousingInquiryController::class, 'show'])->name('housing-inquiries.show');
